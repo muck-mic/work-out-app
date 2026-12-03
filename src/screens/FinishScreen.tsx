@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { WORKOUTS } from '../data/exercises'
-import { BackIcon, CheckIcon } from '../components/icons'
-import { doneSetCount, formatDay, startOfDay, type Knee, type Session } from '../lib/session'
+import { WORKOUTS, exerciseById } from '../data/exercises'
+import { BackIcon, CheckIcon, TrendIcon } from '../components/icons'
+import { doneSetCount, earnedIncrease, formatDay, startOfDay, type Knee, type Session } from '../lib/session'
 
 type Props = {
   session: Session
@@ -24,6 +24,7 @@ export function FinishScreen({ session, onSave, onDiscard, onBack }: Props) {
   const exercises = session.exercises.filter((e) => e.sets.some((s) => s.done)).length
   const minutes = Math.max(1, Math.round((now - session.startedAt) / 60_000))
   const next = session.workout === 'A' ? 'B' : 'A'
+  const earned = session.exercises.filter((l) => earnedIncrease(l, exerciseById(l.exerciseId))).map((l) => exerciseById(l.exerciseId).name)
   const earliest = startOfDay(now) + 2 * 86_400_000
 
   return (
@@ -54,6 +55,18 @@ export function FinishScreen({ session, onSave, onDiscard, onBack }: Props) {
           <span className="muted small">Minuten</span>
         </div>
       </div>
+
+      {earned.length > 0 && (
+        <section className="card progress-hint">
+          <TrendIcon />
+          <div className="stack-6">
+            <p>
+              <strong>Nächstes Mal steigern{knee === 'schmerz' ? ' – erst wenn das Knie wieder ruhig ist' : ''}:</strong>
+            </p>
+            <p>{earned.join(', ')}</p>
+          </div>
+        </section>
+      )}
 
       <fieldset className="stack-10 plain-fieldset">
         <legend className="section-title">Wie ging es dem Knie?</legend>

@@ -39,3 +39,6 @@ export const ClockIcon = ({ size = 22 }: P) => (
 export const WindIcon = ({ size = 22 }: P) => (
   <svg {...base(size)}><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" /></svg>
 )
+export const TrendIcon = ({ size = 22 }: P) => (
+  <svg {...base(size)}><path d="M3 17l6-6 4 4 8-8M15 7h6v6" /></svg>
+)

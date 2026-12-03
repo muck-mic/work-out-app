@@ -122,3 +122,29 @@ export function startOfDay(t: number) {
 }
 
 export const daysBetween = (a: number, b: number) => Math.round((startOfDay(b) - startOfDay(a)) / 86_400_000)
+
+// ---- Steigerung ----
+// Regel aus dem Katalog: Gelingen alle Sätze sauber mit der oberen Wiederholungszahl,
+// beim nächsten Training das Gewicht um die kleinste Stufe erhöhen.
+
+export const earnedIncrease = (log: ExerciseLog, ex: Exercise) =>
+  log.sets.length > 0 && log.sets.every((s) => s.done && s.reps >= ex.reps)
+
+export type Progression =
+  | { kind: 'increase'; from: number; to: number; date: number }
+  | { kind: 'bodyweight'; text: string; date: number }
+  | { kind: 'knee'; date: number }
+
+export function progressionFor(history: Session[], ex: Exercise): Progression | null {
+  const last = history.find((s) => s.exercises.some((e) => e.exerciseId === ex.id && e.sets.some((x) => x.done)))
+  const log = last?.exercises.find((e) => e.exerciseId === ex.id)
+  if (!last || !log || !earnedIncrease(log, ex)) return null
+  // Nach Knie-Schmerz nicht steigern
+  if (last.knee === 'schmerz') return { kind: 'knee', date: last.startedAt }
+  const kg = log.sets[log.sets.length - 1].kg ?? 0
+  if (ex.weightMode === 'bodyweight' && kg === 0) {
+    const text = ex.hints.find((h) => h.label === 'Steigern')?.text
+    return text ? { kind: 'bodyweight', text, date: last.startedAt } : null
+  }
+  return { kind: 'increase', from: kg, to: kg + weightStep(ex), date: last.startedAt }
+}

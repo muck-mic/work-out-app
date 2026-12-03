@@ -1,23 +1,26 @@
 import { useState } from 'react'
 import { WORKOUTS, exerciseById } from '../data/exercises'
-import { BackIcon, CheckIcon, ChevronIcon } from '../components/icons'
+import { BackIcon, CheckIcon, ChevronIcon, TrendIcon } from '../components/icons'
 import {
   currentExerciseIndex,
   doneSetCount,
   formatWeight,
   isExerciseDone,
+  progressionFor,
+  formatKg,
   totalSetCount,
   type Session,
 } from '../lib/session'
 
 type Props = {
   session: Session
+  history: Session[]
   onBack: () => void
   onOpen: (idx: number) => void
   onFinish: () => void
 }
 
-export function WorkoutScreen({ session, onBack, onOpen, onFinish }: Props) {
+export function WorkoutScreen({ session, history, onBack, onOpen, onFinish }: Props) {
   const [now] = useState(() => Date.now())
   const current = currentExerciseIndex(session)
   const doneExercises = session.exercises.filter(isExerciseDone).length
@@ -62,6 +65,8 @@ export function WorkoutScreen({ session, onBack, onOpen, onFinish }: Props) {
           const meta = isNow && setsDone > 0
             ? `Jetzt · Satz ${setsDone + 1} von ${log.sets.length} · ${formatWeight(ex.id, kg)}`
             : `${ex.sets} × ${ex.reps} · ${formatWeight(ex.id, kg)}`
+          const prog = setsDone === 0 ? progressionFor(history, ex) : null
+          const canIncrease = prog?.kind === 'increase' && (kg ?? 0) < prog.to
           return (
             <li key={log.exerciseId}>
               <button type="button" className={`exercise-row${isNow ? ' now' : ''}${done ? ' done' : ''}`} onClick={() => onOpen(i)}>
@@ -74,7 +79,17 @@ export function WorkoutScreen({ session, onBack, onOpen, onFinish }: Props) {
                 )}
                 <span className="row-text">
                   <span className="row-name">{ex.name}</span>
-                  <span className="row-meta">{meta}</span>
+                  <span className="row-meta">
+                    {meta}
+                    {canIncrease && prog?.kind === 'increase' && (
+                      <>
+                        {' · '}
+                        <span className="badge">
+                          <TrendIcon size={13} /> {formatKg(prog.to)} kg
+                        </span>
+                      </>
+                    )}
+                  </span>
                 </span>
                 <ChevronIcon />
               </button>

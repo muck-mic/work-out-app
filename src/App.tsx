@@ -93,6 +93,7 @@ export default function App() {
     content = (
       <WorkoutScreen
         session={active}
+        history={history}
         onBack={() => setView({ name: 'home' })}
         onOpen={(idx) => setView({ name: 'exercise', idx })}
         onFinish={() => setView({ name: 'finish' })}

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { WORKOUTS, exerciseById } from '../data/exercises'
 import { Figure } from '../components/Figure'
-import { BackIcon, CheckIcon, ChevronIcon } from '../components/icons'
+import { BackIcon, CheckIcon, ChevronIcon, TrendIcon } from '../components/icons'
 import {
   formatKg,
   formatShortDay,
   lastPerformance,
+  progressionFor,
   warmupKg,
   weightStep,
   type ExerciseLog,
@@ -46,6 +47,8 @@ export function ExerciseScreen({ session, idx, history, onChange, onBack, onGuid
     update((l) => ({ ...l, sets: l.sets.map((s, j) => (j === i ? { ...s, done: !s.done } : s)) }))
 
   const cur = current >= 0 ? log.sets[current] : null
+  const prog = current === 0 ? progressionFor(history, ex) : null
+  const kgUnit = ex.weightMode === 'dumbbell' ? ' kg je Hand' : ' kg'
   const isLastOpenSet = session.exercises.reduce((n, l) => n + l.sets.filter((x) => !x.done).length, 0) === 1
 
   return (
@@ -84,6 +87,33 @@ export function ExerciseScreen({ session, idx, history, onChange, onBack, onGuid
             {last.sets.map((s) => s.reps).join(' / ')}
           </strong>
         </p>
+      )}
+
+      {prog?.kind === 'increase' && cur && (cur.kg ?? 0) < prog.to && (
+        <section className="card progress-hint">
+          <TrendIcon />
+          <div className="stack-8">
+            <p>
+              <strong>Zeit zum Steigern:</strong> Letztes Mal alle Sätze mit {ex.reps} Wdh. geschafft. Heute {formatKg(prog.to)}
+              {kgUnit} probieren.
+            </p>
+            <button type="button" className="btn small-btn" onClick={() => setKg(prog.to)}>
+              {formatKg(prog.to)}
+              {kgUnit} übernehmen
+            </button>
+          </div>
+        </section>
+      )}
+      {prog?.kind === 'bodyweight' && (
+        <section className="card progress-hint">
+          <TrendIcon />
+          <p>
+            <strong>Zeit zum Steigern:</strong> Letztes Mal alle Sätze mit {ex.reps} Wdh. geschafft. {prog.text}
+          </p>
+        </section>
+      )}
+      {prog?.kind === 'knee' && (
+        <p className="note">Alle Sätze geschafft, aber letztes Mal hat das Knie geschmerzt: Gewicht heute lieber halten statt steigern.</p>
       )}
 
       <div className="sets">

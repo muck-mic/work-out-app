@@ -122,6 +122,14 @@ h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.
 .dot.done { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .dot.planned { border: 2px dashed var(--accent); color: var(--accent); }
 
+/* Steigerungs-Hinweis */
+.progress-hint { flex-direction: row; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1.5px solid var(--accent); background: var(--surface-3); }
+.progress-hint > svg { flex-shrink: 0; color: var(--accent); margin-top: 1px; }
+.progress-hint p { font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.progress-hint strong { color: var(--text); }
+.btn.small-btn { align-self: flex-start; min-height: 44px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 15px; }
+.badge { display: inline-flex; align-items: center; gap: 3px; color: var(--accent); font-weight: 600; }
+
 /* Fortschritt */
 .progress-labels { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-2); }
 .progress { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
