@@ -1,61 +1,212 @@
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { exerciseById, type WorkoutId } from './data/exercises'
+import { BarbellIcon, ListIcon } from './components/icons'
+import { loadSessions, requestPersistentStorage, saveSession } from './lib/db'
+import { keepScreenOn, unlockAudio } from './lib/device'
+import {
+  createSession,
+  currentExerciseIndex,
+  loadActive,
+  loadRestUntil,
+  storeActive,
+  storeRestUntil,
+  type Session,
+} from './lib/session'
+import { Home } from './screens/Home'
+import { WorkoutScreen } from './screens/WorkoutScreen'
+import { ExerciseScreen } from './screens/ExerciseScreen'
+import { RestScreen } from './screens/RestScreen'
+import { GuideScreen } from './screens/GuideScreen'
+import { FinishScreen } from './screens/FinishScreen'
+import { ExerciseList } from './screens/ExerciseList'
 
-type Tab = 'training' | 'uebungen'
+const REST_SECONDS = 90
 
-const dateFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
+type View =
+  | { name: 'home' }
+  | { name: 'list' }
+  | { name: 'workout' }
+  | { name: 'exercise'; idx: number }
+  | { name: 'rest'; idx: number }
+  | { name: 'guide'; id: string; back: View; backLabel: string }
+  | { name: 'finish' }
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('training')
-  const [today] = useState(() => dateFormat.format(new Date()))
+  const [history, setHistory] = useState<Session[]>([])
+  const [active, setActiveState] = useState<Session | null>(loadActive)
+  const [view, setView] = useState<View>({ name: 'home' })
+  const [rest, setRest] = useState<{ until: number; total: number } | null>(() => {
+    const until = loadRestUntil()
+    return until ? { until, total: REST_SECONDS } : null
+  })
+
+  useEffect(() => {
+    requestPersistentStorage()
+    loadSessions().then(setHistory, () => setHistory([]))
+  }, [])
+
+  useEffect(() => {
+    keepScreenOn(!!active && view.name !== 'home' && view.name !== 'list')
+  }, [active, view.name])
+
+  // Beim Wechsel der Ansicht nach oben scrollen
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [view])
+
+  const setActive = (s: Session | null) => {
+    setActiveState(s)
+    storeActive(s)
+  }
+
+  const startRest = (seconds: number) => {
+    const until = Date.now() + seconds * 1000
+    setRest({ until, total: seconds })
+    storeRestUntil(until)
+  }
+  const clearRest = () => {
+    setRest(null)
+    storeRestUntil(null)
+  }
+
+  const start = (w: WorkoutId) => {
+    unlockAudio()
+    const s = createSession(w, history)
+    setActive(s)
+    setView({ name: 'exercise', idx: 0 })
+  }
+
+  const goToCurrent = (s: Session) => {
+    const idx = currentExerciseIndex(s)
+    setView(idx === -1 ? { name: 'finish' } : { name: 'exercise', idx })
+  }
+
+  let showTabs = view.name === 'list'
+  const guide = (id: string, back: View, backLabel: string) => setView({ name: 'guide', id, back, backLabel })
+
+  let content: ReactNode
+  if (view.name === 'list') {
+    content = <ExerciseList onOpen={(id) => guide(id, { name: 'list' }, 'Übungen')} />
+  } else if (view.name === 'guide') {
+    content = <GuideScreen exercise={exerciseById(view.id)} backLabel={view.backLabel} onBack={() => setView(view.back)} />
+  } else if (active && view.name === 'workout') {
+    content = (
+      <WorkoutScreen
+        session={active}
+        onBack={() => setView({ name: 'home' })}
+        onOpen={(idx) => setView({ name: 'exercise', idx })}
+        onFinish={() => setView({ name: 'finish' })}
+      />
+    )
+  } else if (active && view.name === 'exercise') {
+    const idx = view.idx
+    content = (
+      <ExerciseScreen
+        key={idx}
+        session={active}
+        idx={idx}
+        history={history}
+        onChange={setActive}
+        onBack={() => setView({ name: 'workout' })}
+        onGuide={() => guide(active.exercises[idx].exerciseId, view, exerciseById(active.exercises[idx].exerciseId).name)}
+        onSetDone={(updated) => {
+          unlockAudio()
+          setActive(updated)
+          if (currentExerciseIndex(updated) === -1) {
+            clearRest()
+            setView({ name: 'finish' })
+          } else {
+            startRest(REST_SECONDS)
+            setView({ name: 'rest', idx })
+          }
+        }}
+      />
+    )
+  } else if (active && view.name === 'rest' && rest) {
+    content = (
+      <RestScreen
+        session={active}
+        idx={view.idx}
+        until={rest.until}
+        total={rest.total}
+        onAdjust={(d) => {
+          const until = Math.max(Date.now(), rest.until + d * 1000)
+          const r = { until, total: Math.max(rest.total + d, 15) }
+          setRest(r)
+          storeRestUntil(until)
+        }}
+        onDone={() => {
+          clearRest()
+          goToCurrent(active)
+        }}
+        onBack={() => {
+          clearRest()
+          setView({ name: 'exercise', idx: view.idx })
+        }}
+      />
+    )
+  } else if (active && view.name === 'finish') {
+    content = (
+      <FinishScreen
+        session={active}
+        onBack={() => setView({ name: 'workout' })}
+        onDiscard={() => {
+          setActive(null)
+          clearRest()
+          setView({ name: 'home' })
+        }}
+        onSave={async (knee, note) => {
+          const finished: Session = { ...active, finishedAt: Date.now(), knee, note: note || undefined }
+          try {
+            await saveSession(finished)
+          } catch {
+            alert('Speichern hat nicht geklappt. Bitte noch einmal versuchen.')
+            return
+          }
+          setHistory((h) => [finished, ...h])
+          setActive(null)
+          clearRest()
+          setView({ name: 'home' })
+        }}
+      />
+    )
+  } else {
+    showTabs = true
+    content = (
+      <Home
+        history={history}
+        active={active}
+        onStart={start}
+        onResume={() => {
+          unlockAudio()
+          if (rest && active) setView({ name: 'rest', idx: Math.max(0, lastTouchedIndex(active)) })
+          else setView({ name: 'workout' })
+        }}
+      />
+    )
+  }
 
   return (
     <div className="app">
-      <main>
-        {tab === 'training' ? (
-          <>
-            <div>
-              <p className="date">{today}</p>
-              <h1>Training</h1>
-            </div>
-            <section className="card">
-              <p>Hier kommt als Nächstes die Auswahl von Workout A oder B und das Mitloggen der Sätze.</p>
-            </section>
-          </>
-        ) : (
-          <>
-            <h1>Übungen</h1>
-            <section className="card">
-              <p>Hier kommen die Anleitungen zu allen 13 Übungen aus dem Katalog.</p>
-            </section>
-          </>
-        )}
-      </main>
-      <nav className="tabbar" aria-label="Bereiche">
-        <button type="button" aria-current={tab === 'training' ? 'page' : undefined} onClick={() => setTab('training')}>
-          <TrainingIcon />
-          Training
-        </button>
-        <button type="button" aria-current={tab === 'uebungen' ? 'page' : undefined} onClick={() => setTab('uebungen')}>
-          <ListIcon />
-          Übungen
-        </button>
-      </nav>
+      <main>{content}</main>
+      {showTabs && (
+        <nav className="tabbar" aria-label="Bereiche">
+          <button type="button" aria-current={view.name === 'home' ? 'page' : undefined} onClick={() => setView({ name: 'home' })}>
+            <BarbellIcon />
+            Training
+          </button>
+          <button type="button" aria-current={view.name === 'list' ? 'page' : undefined} onClick={() => setView({ name: 'list' })}>
+            <ListIcon />
+            Übungen
+          </button>
+        </nav>
+      )}
     </div>
   )
 }
 
-function TrainingIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" />
-    </svg>
-  )
-}
-
-function ListIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <path d="M4 5h16M4 12h16M4 19h10" />
-    </svg>
-  )
+// Letzte Übung mit einem erledigten Satz (für die Rückkehr in eine laufende Pause)
+function lastTouchedIndex(s: Session) {
+  for (let i = s.exercises.length - 1; i >= 0; i--) if (s.exercises[i].sets.some((x) => x.done)) return i
+  return 0
 }

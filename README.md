@@ -31,9 +31,10 @@ https://claude.ai/artifact/SKPJnbWBedaDLUDFpTbVeP (6 Screens: Start, Workout-Üb
 - [x] Umfang & Plattform festlegen
 - [x] Screen-Skizzen v1
 - [x] Setup (Vite-Projekt, GitHub-Repo, Pages-Deploy)
-- [ ] Übungsdaten aus dem Katalog erfassen
-- [ ] Logging-Screens
-- [ ] Anleitungs-Screens
+- [x] Übungsdaten aus dem Katalog erfassen (`src/data/exercises.ts`)
+- [x] Logging-Screens (Start, Übersicht, Satz loggen, Pause, Abschluss)
+- [x] Anleitungs-Screens (Übungsliste, Anleitung mit Skizzen)
+- [ ] Später: Steigerungs-Hinweis, Verlauf & Statistik, Export/Backup, 7-Min-Workout
 
 ## Entwickeln
 
