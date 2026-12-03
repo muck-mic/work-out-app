@@ -50,3 +50,7 @@ export async function putSessions(sessions: Session[]) {
     tx.onerror = () => reject(tx.error)
   })
 }
+
+export function deleteSession(id: string) {
+  return run('readwrite', (s) => s.delete(id))
+}

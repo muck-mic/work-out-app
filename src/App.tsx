@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { exerciseById, type WorkoutId } from './data/exercises'
-import { ArchiveIcon, BarbellIcon, ListIcon } from './components/icons'
-import { loadSessions, requestPersistentStorage, saveSession } from './lib/db'
+import { ArchiveIcon, BarbellIcon, ChartIcon, ListIcon } from './components/icons'
+import { deleteSession, loadSessions, requestPersistentStorage, saveSession } from './lib/db'
 import { keepScreenOn, unlockAudio } from './lib/device'
 import {
   createSession,
@@ -20,6 +20,9 @@ import { GuideScreen } from './screens/GuideScreen'
 import { FinishScreen } from './screens/FinishScreen'
 import { ExerciseList } from './screens/ExerciseList'
 import { DataScreen } from './screens/DataScreen'
+import { HistoryScreen } from './screens/HistoryScreen'
+import { ExerciseHistoryScreen } from './screens/ExerciseHistoryScreen'
+import { SessionDetailScreen } from './screens/SessionDetailScreen'
 import { backupDue } from './lib/backup'
 
 const REST_SECONDS = 90
@@ -28,6 +31,9 @@ type View =
   | { name: 'home' }
   | { name: 'list' }
   | { name: 'data' }
+  | { name: 'history' }
+  | { name: 'exerciseHistory'; id: string }
+  | { name: 'session'; id: string }
   | { name: 'workout' }
   | { name: 'exercise'; idx: number }
   | { name: 'rest'; idx: number }
@@ -49,7 +55,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    keepScreenOn(!!active && !['home', 'list', 'data'].includes(view.name))
+    keepScreenOn(!!active && ['workout', 'exercise', 'rest', 'finish', 'guide'].includes(view.name))
   }, [active, view.name])
 
   // Beim Wechsel der Ansicht nach oben scrollen
@@ -84,12 +90,47 @@ export default function App() {
     setView(idx === -1 ? { name: 'finish' } : { name: 'exercise', idx })
   }
 
-  let showTabs = view.name === 'list' || view.name === 'data'
+  let showTabs = view.name === 'list' || view.name === 'data' || view.name === 'history'
   const reloadHistory = () => loadSessions().then(setHistory, () => setHistory([]))
   const guide = (id: string, back: View, backLabel: string) => setView({ name: 'guide', id, back, backLabel })
 
   let content: ReactNode
-  if (view.name === 'data') {
+  const detailSession = view.name === 'session' ? history.find((s) => s.id === view.id) : undefined
+  if (view.name === 'history') {
+    content = (
+      <HistoryScreen
+        history={history}
+        onOpenExercise={(id) => setView({ name: 'exerciseHistory', id })}
+        onOpenSession={(id) => setView({ name: 'session', id })}
+      />
+    )
+  } else if (view.name === 'exerciseHistory') {
+    content = (
+      <ExerciseHistoryScreen
+        history={history}
+        exerciseId={view.id}
+        onBack={() => setView({ name: 'history' })}
+        onGuide={() => guide(view.id, view, exerciseById(view.id).name)}
+      />
+    )
+  } else if (view.name === 'session' && detailSession) {
+    content = (
+      <SessionDetailScreen
+        session={detailSession}
+        onBack={() => setView({ name: 'history' })}
+        onDelete={async () => {
+          try {
+            await deleteSession(detailSession.id)
+          } catch {
+            alert('Löschen hat nicht geklappt.')
+            return
+          }
+          setHistory((h) => h.filter((s) => s.id !== detailSession.id))
+          setView({ name: 'history' })
+        }}
+      />
+    )
+  } else if (view.name === 'data') {
     content = <DataScreen history={history} onRestored={reloadHistory} />
   } else if (view.name === 'list') {
     content = <ExerciseList onOpen={(id) => guide(id, { name: 'list' }, 'Übungen')} />
@@ -207,6 +248,10 @@ export default function App() {
           <button type="button" aria-current={view.name === 'list' ? 'page' : undefined} onClick={() => setView({ name: 'list' })}>
             <ListIcon />
             Übungen
+          </button>
+          <button type="button" aria-current={view.name === 'history' ? 'page' : undefined} onClick={() => setView({ name: 'history' })}>
+            <ChartIcon />
+            Verlauf
           </button>
           <button type="button" aria-current={view.name === 'data' ? 'page' : undefined} onClick={() => setView({ name: 'data' })}>
             <ArchiveIcon />
