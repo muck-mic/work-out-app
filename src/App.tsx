@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { exerciseById, type WorkoutId } from './data/exercises'
-import { BarbellIcon, ListIcon } from './components/icons'
+import { ArchiveIcon, BarbellIcon, ListIcon } from './components/icons'
 import { loadSessions, requestPersistentStorage, saveSession } from './lib/db'
 import { keepScreenOn, unlockAudio } from './lib/device'
 import {
@@ -19,12 +19,15 @@ import { RestScreen } from './screens/RestScreen'
 import { GuideScreen } from './screens/GuideScreen'
 import { FinishScreen } from './screens/FinishScreen'
 import { ExerciseList } from './screens/ExerciseList'
+import { DataScreen } from './screens/DataScreen'
+import { backupDue } from './lib/backup'
 
 const REST_SECONDS = 90
 
 type View =
   | { name: 'home' }
   | { name: 'list' }
+  | { name: 'data' }
   | { name: 'workout' }
   | { name: 'exercise'; idx: number }
   | { name: 'rest'; idx: number }
@@ -46,7 +49,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    keepScreenOn(!!active && view.name !== 'home' && view.name !== 'list')
+    keepScreenOn(!!active && !['home', 'list', 'data'].includes(view.name))
   }, [active, view.name])
 
   // Beim Wechsel der Ansicht nach oben scrollen
@@ -81,11 +84,14 @@ export default function App() {
     setView(idx === -1 ? { name: 'finish' } : { name: 'exercise', idx })
   }
 
-  let showTabs = view.name === 'list'
+  let showTabs = view.name === 'list' || view.name === 'data'
+  const reloadHistory = () => loadSessions().then(setHistory, () => setHistory([]))
   const guide = (id: string, back: View, backLabel: string) => setView({ name: 'guide', id, back, backLabel })
 
   let content: ReactNode
-  if (view.name === 'list') {
+  if (view.name === 'data') {
+    content = <DataScreen history={history} onRestored={reloadHistory} />
+  } else if (view.name === 'list') {
     content = <ExerciseList onOpen={(id) => guide(id, { name: 'list' }, 'Übungen')} />
   } else if (view.name === 'guide') {
     content = <GuideScreen exercise={exerciseById(view.id)} backLabel={view.backLabel} onBack={() => setView(view.back)} />
@@ -178,6 +184,8 @@ export default function App() {
         history={history}
         active={active}
         onStart={start}
+        backupDue={backupDue(history)}
+        onOpenData={() => setView({ name: 'data' })}
         onResume={() => {
           unlockAudio()
           if (rest && active) setView({ name: 'rest', idx: Math.max(0, lastTouchedIndex(active)) })
@@ -199,6 +207,10 @@ export default function App() {
           <button type="button" aria-current={view.name === 'list' ? 'page' : undefined} onClick={() => setView({ name: 'list' })}>
             <ListIcon />
             Übungen
+          </button>
+          <button type="button" aria-current={view.name === 'data' ? 'page' : undefined} onClick={() => setView({ name: 'data' })}>
+            <ArchiveIcon />
+            Daten
           </button>
         </nav>
       )}

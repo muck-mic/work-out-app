@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { WORKOUTS, exercisesFor, type WorkoutId } from '../data/exercises'
-import { CalendarIcon, InfoIcon } from '../components/icons'
+import { ArchiveIcon, CalendarIcon, ChevronIcon, InfoIcon } from '../components/icons'
 import {
   currentExerciseIndex,
   daysBetween,
@@ -18,9 +18,11 @@ type Props = {
   active: Session | null
   onStart: (w: WorkoutId) => void
   onResume: () => void
+  backupDue: boolean
+  onOpenData: () => void
 }
 
-export function Home({ history, active, onStart, onResume }: Props) {
+export function Home({ history, active, onStart, onResume, backupDue, onOpenData }: Props) {
   const [now] = useState(() => Date.now())
   const next = nextWorkout(history)
   const other: WorkoutId = next === 'A' ? 'B' : 'A'
@@ -108,6 +110,17 @@ export function Home({ history, active, onStart, onResume }: Props) {
           ))}
         </ol>
       </section>
+
+      {backupDue && (
+        <button type="button" className="link-card" onClick={onOpenData}>
+          <ArchiveIcon />
+          <span className="row-text">
+            <span className="row-name">Zeit für eine Sicherung</span>
+            <span className="row-meta">Deine Trainings liegen nur auf diesem iPhone</span>
+          </span>
+          <ChevronIcon />
+        </button>
+      )}
 
       <section className="card tip">
         <InfoIcon />

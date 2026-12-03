@@ -38,3 +38,15 @@ export function saveSession(session: Session) {
 export function requestPersistentStorage() {
   void navigator.storage?.persist?.()
 }
+
+// Wiederherstellen: fügt Trainings hinzu bzw. überschreibt gleiche IDs, löscht nichts.
+export async function putSessions(sessions: Session[]) {
+  const db = await open()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    const store = tx.objectStore(STORE)
+    for (const s of sessions) store.put(s)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+  })
+}

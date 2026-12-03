@@ -35,7 +35,8 @@ https://claude.ai/artifact/SKPJnbWBedaDLUDFpTbVeP (6 Screens: Start, Workout-Üb
 - [x] Logging-Screens (Start, Übersicht, Satz loggen, Pause, Abschluss)
 - [x] Anleitungs-Screens (Übungsliste, Anleitung mit Skizzen)
 - [x] Steigerungs-Hinweis (+2,5 kg bzw. +1 kg je Hand, nicht nach Knie-Schmerz)
-- [ ] Später: Verlauf & Statistik, Export/Backup, 7-Min-Workout
+- [x] Export & Backup (Tab „Daten“: JSON-Sicherung + Wiederherstellen, CSV-Tabelle, Erinnerung nach 30 Tagen)
+- [ ] Später: Verlauf & Statistik, 7-Min-Workout
 
 ## Entwickeln
 
