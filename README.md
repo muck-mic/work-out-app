@@ -38,6 +38,7 @@ https://claude.ai/artifact/SKPJnbWBedaDLUDFpTbVeP (6 Screens: Start, Workout-Üb
 - [x] Export & Backup (Tab „Daten“: JSON-Sicherung + Wiederherstellen, CSV-Tabelle, Erinnerung nach 30 Tagen)
 - [x] Verlauf & Statistik (Tab „Verlauf“: Wochen-/Monatszahl, Serie, Kurve pro Übung, Trainingsdetails mit Löschen)
 - [x] Animierte Übungsfiguren (Anleitung: Bewegung im Übungstempo mit Atemhinweis, antippen zum Anhalten)
+- [x] App-Icon: runder Stempel mit W und biegender Langhantel (Quelle `icon/app-icon.svg`, PNGs per Chrome headless gerendert)
 - [ ] Später: 7-Min-Workout
 
 ## Entwickeln

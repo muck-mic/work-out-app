@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0f1115"/><circle cx="256" cy="256" r="196" fill="none" stroke="#f4ede0" stroke-width="14"/>
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#f4ede0" stroke-width="4"/>
+      <text x="256" y="290" font-family="Rockwell, 'SuperClarendon', 'American Typewriter', Georgia, serif" font-weight="800" font-size="210" fill="#f4ede0" text-anchor="middle">W</text>
+      <path d="M70 368 Q256 252 442 368" stroke="#0f1115" stroke-width="48" stroke-linecap="round" fill="none"/>
+    <path d="M70 368 Q256 252 442 368" stroke="#f5a524" stroke-width="30" stroke-linecap="round" fill="none"/>
+    <g transform="translate(125.8 338.4) rotate(-23.6)">
+      <rect x="-20" y="-98" width="40" height="196" rx="12" fill="#f5a524" stroke="#0f1115" stroke-width="9"/>
+      <rect x="-52" y="-72" width="34" height="144" rx="11" fill="#f5a524" stroke="#0f1115" stroke-width="9"/>
+    </g><g transform="translate(386.2 338.4) rotate(23.6)">
+      <rect x="-20" y="-98" width="40" height="196" rx="12" fill="#f5a524" stroke="#0f1115" stroke-width="9"/>
+      <rect x="18" y="-72" width="34" height="144" rx="11" fill="#f5a524" stroke="#0f1115" stroke-width="9"/>
+    </g></svg>
