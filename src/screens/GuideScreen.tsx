@@ -1,10 +1,18 @@
+import { useMemo, useState } from 'react'
 import { WORKOUTS, type Exercise } from '../data/exercises'
 import { Figure } from '../components/Figure'
+import { useFigureMotion } from '../lib/useFigureMotion'
+import { figureData, type Phase } from '../lib/figure'
 import { BackIcon, ClockIcon, InfoIcon } from '../components/icons'
 
 type Props = { exercise: Exercise; backLabel: string; onBack: () => void }
 
+const PHASE: Record<Phase, string> = { hin: 'hin · ausatmen', halten: 'halten', zurueck: 'zurück · einatmen', pause: '' }
+
 export function GuideScreen({ exercise: ex, backLabel, onBack }: Props) {
+  const tempo = useMemo(() => figureData(ex).tempo, [ex])
+  const [playing, setPlaying] = useState(true)
+  const { t, phase } = useFigureMotion(tempo, playing)
   return (
     <>
       <button type="button" className="back" onClick={onBack}>
@@ -23,16 +31,27 @@ export function GuideScreen({ exercise: ex, backLabel, onBack }: Props) {
 
       <figure className="card sketch">
         <p className="sketch-title">{ex.sketch.title}</p>
-        <div className="two-col">
-          <div className="pose">
-            <Figure pose={ex.sketch.start} label={ex.sketch.startCaption} />
-            <span>{ex.sketch.startCaption}</span>
+        <button
+          type="button"
+          className="sketch-anim"
+          onClick={() => setPlaying((p) => !p)}
+          aria-label={playing ? 'Animation anhalten' : 'Animation abspielen'}
+        >
+          <Figure exercise={ex} t={t} label={`${ex.name}: von ${ex.sketch.startCaption} zu ${ex.sketch.endCaption}`} size={220} />
+        </button>
+        <p className="phase" aria-hidden="true">
+          {phase ? PHASE[phase] || '\u00a0' : playing ? '\u00a0' : 'angehalten · tippen zum Abspielen'}
+        </p>
+        <dl className="sketch-captions">
+          <div>
+            <dt>Start</dt>
+            <dd>{ex.sketch.startCaption.replace(/^Start:\s*/, '')}</dd>
           </div>
-          <div className="pose">
-            <Figure pose={ex.sketch.end} label={ex.sketch.endCaption} />
-            <span>{ex.sketch.endCaption}</span>
+          <div>
+            <dt>Ende</dt>
+            <dd>{ex.sketch.endCaption.replace(/^Ende:\s*/, '')}</dd>
           </div>
-        </div>
+        </dl>
         <figcaption className="muted small center">{ex.sketch.view}</figcaption>
       </figure>
 

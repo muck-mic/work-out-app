@@ -28,7 +28,7 @@ export function ExerciseList({ onOpen }: { onOpen: (id: string) => void }) {
             {exercisesFor(w).map((ex) => (
               <li key={ex.id}>
                 <button type="button" className="exercise-row" onClick={() => onOpen(ex.id)}>
-                  <Figure pose={ex.sketch.end} label="" size={40} />
+                  <Figure exercise={ex} size={40} />
                   <span className="row-text">
                     <span className="row-name">{ex.name}</span>
                     <span className="row-meta">

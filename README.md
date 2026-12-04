@@ -37,6 +37,7 @@ https://claude.ai/artifact/SKPJnbWBedaDLUDFpTbVeP (6 Screens: Start, Workout-Üb
 - [x] Steigerungs-Hinweis (+2,5 kg bzw. +1 kg je Hand, nicht nach Knie-Schmerz)
 - [x] Export & Backup (Tab „Daten“: JSON-Sicherung + Wiederherstellen, CSV-Tabelle, Erinnerung nach 30 Tagen)
 - [x] Verlauf & Statistik (Tab „Verlauf“: Wochen-/Monatszahl, Serie, Kurve pro Übung, Trainingsdetails mit Löschen)
+- [x] Animierte Übungsfiguren (Anleitung: Bewegung im Übungstempo mit Atemhinweis, antippen zum Anhalten)
 - [ ] Später: 7-Min-Workout
 
 ## Entwickeln

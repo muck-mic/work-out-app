@@ -71,7 +71,7 @@ export function ExerciseScreen({ session, idx, history, onChange, onBack, onGuid
       </header>
 
       <button type="button" className="link-card" onClick={onGuide}>
-        <Figure pose={ex.sketch.end} label="" size={44} />
+        <Figure exercise={ex} size={44} />
         <span className="row-text">
           <span className="row-name">Anleitung ansehen</span>
           <span className="row-meta">3 Schritte · Skizze Start/Ende</span>

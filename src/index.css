@@ -200,6 +200,13 @@ h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.
 .sketch-title { font-size: 14px; font-weight: 600; text-align: center; }
 .pose { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); text-align: center; }
 .pose svg { width: 100%; max-width: 160px; height: auto; }
+.sketch-anim { display: flex; justify-content: center; padding: 4px 0 0; background: none; border: 0; border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sketch-anim svg { width: 100%; max-width: 240px; height: auto; }
+.phase { min-height: 20px; text-align: center; font-size: 14px; font-weight: 600; color: var(--accent); }
+.sketch-captions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 4px; border-top: 1px solid var(--line, #2a2e36); }
+.sketch-captions div { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; }
+.sketch-captions dt { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
+.sketch-captions dd { font-size: 14px; line-height: 1.35; }
 .steps { display: flex; flex-direction: column; gap: 12px; }
 .steps li { display: flex; gap: 12px; font-size: 15px; line-height: 1.45; color: #e3e6eb; }
 .step-num { width: 26px; height: 26px; border-radius: 50%; background: var(--chip); color: var(--accent); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }

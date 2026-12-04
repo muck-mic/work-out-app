@@ -121,7 +121,7 @@ export const EXERCISES: Exercise[] = [
       },
       end: {
         head: [44, 26],
-        body: 'M44 34 V84 H76 L80 116 M44 46 H108',
+        body: 'M44 34 V84 H76 L80 116 M44 46 L76 46 L108 46',
         props: 'M34 26 V92 M110 40 V60',
       },
       startCaption: 'Start: Griffe auf Brusthöhe',
@@ -146,7 +146,7 @@ export const EXERCISES: Exercise[] = [
       view: 'Ansicht von der Seite',
       start: {
         head: [40, 30],
-        body: 'M42 38 L44 84 L76 88 L88 112 M42 50 L92 56',
+        body: 'M42 38 L44 84 L76 88 L88 112 M42 50 L67 53 L92 56',
         props: 'M22 86 H66 M116 42 V100',
         dashed: 'M92 56 L116 54',
       },
@@ -248,7 +248,7 @@ export const EXERCISES: Exercise[] = [
       },
       end: {
         head: [100, 16],
-        body: 'M100 24 V116 H110 M100 38 L120 42',
+        body: 'M100 24 L100 72 L100 94 L100 116 H110 M100 38 L120 42',
         props: 'M28 40 V116 M28 82 H60 M58 82 V116',
         arrow: 'M68 40 L86 28 M79 27 L86 28 L83 35',
       },
@@ -279,11 +279,11 @@ export const EXERCISES: Exercise[] = [
         weights: [[72, 72]],
       },
       end: {
-        head: [36, 50],
-        body: 'M44 54 L84 70 L78 94 L80 116 H90 M50 57 L50 88',
+        head: [114, 50],
+        body: 'M106 54 L66 70 L72 94 L70 116 H80 M100 57 L100 88',
         props: 'M30 116 H120',
-        weights: [[50, 90]],
-        arrow: 'M30 24 Q44 26 42 42 M36 37 L42 43 L47 37',
+        weights: [[100, 90]],
+        arrow: 'M72 50 H48 M54 44 L48 50 L54 56',
       },
       startCaption: 'Start: aufrecht, Knie leicht gebeugt',
       endCaption: 'Ende: Hanteln bis Kniehöhe',
@@ -338,7 +338,7 @@ export const EXERCISES: Exercise[] = [
       view: 'Ansicht von vorn',
       start: {
         head: [70, 44],
-        body: 'M30 14 L60 48 M110 14 L80 48 M70 53 V97 M64 97 V123 M76 97 V123',
+        body: 'M30 14 L45 31 L60 48 M110 14 L95 31 L80 48 M70 53 V97 M64 97 V123 M76 97 V123',
         props: 'M22 14 H118 M44 97 H96',
       },
       end: {
@@ -403,7 +403,7 @@ export const EXERCISES: Exercise[] = [
       view: 'Ansicht von der Seite',
       start: {
         head: [64, 16],
-        body: 'M64 24 V116 H76 M64 36 L66 80',
+        body: 'M64 24 V116 H76 M64 36 L65 60 L66 80',
         props: 'M30 116 H120',
         weights: [[66, 82]],
       },
