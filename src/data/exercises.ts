@@ -8,7 +8,7 @@ export type WeightMode = 'machine' | 'dumbbell' | 'bodyweight'
 // Strichfigur in einer 140 × 130-Fläche
 export type Pose = {
   head: [number, number]
-  body: string // Pfade der Figur
+  body: string // Pfade der Figur; erstes Segment = Rumpf (wird breiter gezeichnet). Start und Ende: gleich viele Segmente in gleicher Reihenfolge
   props?: string // Geräte, Boden, Wand (grau)
   dashed?: string // Kabel, Hilfslinien
   weights?: [number, number][] // Mittelpunkte kleiner Hanteln
@@ -212,12 +212,12 @@ export const EXERCISES: Exercise[] = [
       view: 'Ansicht von der Seite',
       start: {
         head: [60, 18],
-        body: 'M60 26 V116 H74 M60 42 L94 46',
+        body: 'M60 26 V72 V116 H74 M60 42 L94 46',
         props: 'M30 116 H120 M96 20 V116',
       },
       end: {
         head: [60, 10],
-        body: 'M60 18 V108 L70 116 M60 34 L94 38',
+        body: 'M60 18 V64 V108 L70 116 M60 34 L94 38',
         props: 'M30 116 H120 M96 20 V116',
         arrow: 'M112 96 V70 M107 76 L112 70 L117 76',
       },
@@ -338,12 +338,12 @@ export const EXERCISES: Exercise[] = [
       view: 'Ansicht von vorn',
       start: {
         head: [70, 44],
-        body: 'M30 14 L45 31 L60 48 M110 14 L95 31 L80 48 M70 53 V97 M64 97 V123 M76 97 V123',
+        body: 'M70 53 V97 M30 14 L45 31 L60 48 M110 14 L95 31 L80 48 M64 97 V123 M76 97 V123',
         props: 'M22 14 H118 M44 97 H96',
       },
       end: {
         head: [70, 40],
-        body: 'M40 58 L56 78 L70 70 M100 58 L84 78 L70 70 M70 49 V97 M64 97 V123 M76 97 V123',
+        body: 'M70 49 V97 M40 58 L56 78 L70 70 M100 58 L84 78 L70 70 M64 97 V123 M76 97 V123',
         props: 'M30 58 H110 M44 97 H96',
         dashed: 'M70 4 V30',
         arrow: 'M122 22 V52 M116 46 L122 53 L128 46',
@@ -403,13 +403,13 @@ export const EXERCISES: Exercise[] = [
       view: 'Ansicht von der Seite',
       start: {
         head: [64, 16],
-        body: 'M64 24 V116 H76 M64 36 L65 60 L66 80',
+        body: 'M64 24 V72 V116 H76 M64 36 L65 60 L66 80',
         props: 'M30 116 H120',
         weights: [[66, 82]],
       },
       end: {
         head: [64, 16],
-        body: 'M64 24 V116 H76 M64 36 L66 66 L84 46',
+        body: 'M64 24 V72 V116 H76 M64 36 L66 66 L84 46',
         props: 'M30 116 H120',
         weights: [[86, 42]],
         arrow: 'M100 78 Q108 60 94 44 M94 52 L93 44 L101 45',
