@@ -6,6 +6,7 @@ import {
   REPS_LIMITS,
   formatKg,
   formatShortDay,
+  formatWeight,
   kgAtLeast,
   kgLimits,
   kneeAtLeast,
@@ -47,6 +48,9 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
   const [editing, setEditing] = useState<number | null>(null)
   const [kneePanel, setKneePanel] = useState(false)
   const kneeHint = ex.hints.find((h) => h.label === 'Knie-Hinweis')?.text
+  // „Beinbeuger (Maschine)“: Klammerzusatz in die Zeile darunter, damit der Titel nicht umbricht
+  const [, title, extra] = ex.name.match(/^(.*?)\s*\((.+)\)$/) ?? [null, ex.name, null]
+  const setText = (kg: number | null, reps: number) => `${formatWeight(ex.id, kg)} · ${reps} Wdh.`
 
   // Auf dem iPhone hat die Zahlentastatur keine Eingabetaste: Tippen daneben schließt sie
   useEffect(() => {
@@ -110,6 +114,11 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
   // Ungültig: Knopf sieht gesperrt aus, springt beim Tippen aber ins falsche Feld
   const focusProblem = () => document.getElementById(!kgOk ? 'cur-kg' : 'cur-wdh')?.focus()
 
+  // Aufwärmsatz kommt zuerst; wer ohne Aufwärmen anfängt, sieht ihn danach nicht mehr als offen
+  const warmupPending =
+    warmup !== null && !!cur && !log.skipped && !log.warmupDone && !log.warmupSkipped && !log.sets.some((s) => s.done)
+  const showWarmup = warmup !== null && (warmupPending || log.warmupDone)
+
   const finishSet = () => {
     setEditing(null)
     onSetDone(apply((l) => ({ ...l, sets: l.sets.map((x, j) => (j === current ? { ...x, done: true } : x)) })))
@@ -128,8 +137,9 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
       </div>
 
       <header className="stack-6">
-        <h1>{ex.name}</h1>
+        <h1 className="exercise-title">{title}</h1>
         <p className="text-2">
+          {extra && `${extra} · `}
           {ex.sets} × {ex.reps} · 90 s Pause
         </p>
       </header>
@@ -156,16 +166,6 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
         <p className="note">
           {log.skipped === 'knee' ? 'Wegen des Knies beendet. ' : 'Ausgelassen. '}
           {log.sets.some((s) => s.done) ? 'Die erledigten Sätze bleiben gespeichert.' : ''}
-        </p>
-      )}
-
-      {last && (
-        <p className="muted small">
-          Letztes Mal ({formatShortDay(last.date)}):{' '}
-          <strong className="strong">
-            {ex.weightMode === 'bodyweight' && !last.sets[0].kg ? 'Körpergewicht' : `${formatKg(last.sets[0].kg)} kg`} ·{' '}
-            {last.sets.map((s) => s.reps).join(' / ')}
-          </strong>
         </p>
       )}
 
@@ -197,32 +197,31 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
       )}
 
       <div className="sets">
-        <div className="sets-head" aria-hidden="true">
-          <span>Satz</span>
-          <span>{ex.weightMode === 'dumbbell' ? 'kg je Hand' : ex.weightMode === 'bodyweight' ? 'Zusatz-kg' : 'kg'}</span>
-          <span>Wdh.</span>
-          <span className="center head-check">
-            <CheckIcon size={14} />
-          </span>
-        </div>
-
-        {warmup !== null && (
-          <div className={`set-row warmup${log.warmupDone ? ' done' : ''}`}>
+        {showWarmup && (
+          <div className={`set-row warmup${log.warmupDone ? ' done' : ' now'}`}>
             <span className="small">Aufwärmen</span>
-            <span>{formatKg(warmup)}</span>
-            <span>{ex.reps}</span>
-            <CheckButton done={log.warmupDone} label="Aufwärmsatz" onClick={() => update((l) => ({ ...l, warmupDone: !l.warmupDone }))} subtle />
+            <span>{setText(warmup, ex.reps)}</span>
+            {log.warmupDone ? (
+              <CheckButton done label="Aufwärmsatz" onClick={() => update((l) => ({ ...l, warmupDone: false }))} subtle />
+            ) : (
+              <span />
+            )}
           </div>
         )}
 
         {log.sets.map((s, i) => {
           if (i === current && cur && !log.skipped)
             return (
-              <div key={i} className="set-current">
+              <div key={i} className={`set-current${warmupPending ? ' later' : ''}`}>
                 <div className="set-current-head">
                   <span className="strong">Satz {i + 1}</span>
-                  <span className="muted small">aktuell</span>
+                  <span className="muted small">{warmupPending ? 'danach' : 'aktuell'}</span>
                 </div>
+                {last?.sets[i] && (
+                  <p className="field-note muted">
+                    Letztes Mal ({formatShortDay(last.date)}): {setText(last.sets[i].kg, last.sets[i].reps)}
+                  </p>
+                )}
                 <SetSteppers idBase="cur" ex={ex} set={cur} onKg={setKg} onReps={(reps) => patchSet(i, { reps })} />
                 {bigJump && (
                   <p className="field-note" role="status">
@@ -267,12 +266,11 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
                 key={i}
                 type="button"
                 className="set-row done"
-                aria-label={`Satz ${i + 1}: ${formatKg(s.kg)} kg, ${s.reps} Wiederholungen, erledigt. Korrigieren`}
+                aria-label={`Satz ${i + 1}: ${setText(s.kg, s.reps)}, erledigt. Korrigieren`}
                 onClick={() => setEditing(i)}
               >
-                <span className="strong">{i + 1}</span>
-                <span>{formatKg(s.kg)}</span>
-                <span>{s.reps}</span>
+                <span className="strong">Satz {i + 1}</span>
+                <span>{setText(s.kg, s.reps)}</span>
                 <span className="check on" aria-hidden="true">
                   <CheckIcon />
                 </span>
@@ -281,9 +279,11 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
           // Spätere Sätze sind nur Vorschau: abgehakt wird immer über den großen Knopf
           return (
             <div key={i} className="set-row open">
-              <span className="strong">{i + 1}</span>
-              <span>{formatKg(s.kg)}</span>
-              <span>{s.reps}</span>
+              <span className="strong">Satz {i + 1}</span>
+              <span className="set-values">
+                {setText(s.kg, s.reps)}
+                {last?.sets[i] && <span className="set-last">zuletzt {setText(last.sets[i].kg, last.sets[i].reps)}</span>}
+              </span>
               <span />
             </div>
           )
@@ -317,6 +317,10 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
             Zur Übersicht
           </button>
         </div>
+      ) : warmupPending ? (
+        <button type="button" className="btn primary big" onClick={() => update((l) => ({ ...l, warmupDone: true }))}>
+          Aufwärmsatz erledigt
+        </button>
       ) : cur ? (
         <button
           type="button"
@@ -334,6 +338,11 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
       {nextEx && <p className="muted small center">Danach: {nextEx.name}</p>}
       {cur && !log.skipped && (
         <div className="quiet-actions">
+          {warmupPending && (
+            <button type="button" className="btn text" onClick={() => update((l) => ({ ...l, warmupSkipped: true }))}>
+              Ohne Aufwärmen
+            </button>
+          )}
           <button type="button" className="btn text" onClick={() => skip('skip')}>
             Übung auslassen
           </button>
@@ -365,7 +374,7 @@ function SetSteppers({
     <div className="steppers">
       <Stepper
         id={`${idBase}-kg`}
-        label={ex.weightMode === 'dumbbell' ? 'Gewicht je Hand (kg)' : ex.weightMode === 'bodyweight' ? 'Zusatzgewicht (kg)' : 'Gewicht (kg)'}
+        label={ex.weightMode === 'dumbbell' ? 'Je Hand (kg)' : ex.weightMode === 'bodyweight' ? 'Zusatz (kg)' : 'Gewicht (kg)'}
         value={set.kg}
         decimal
         invalid={kgBad}

@@ -5,6 +5,7 @@ export type SetLog = { kg: number | null; reps: number; done: boolean }
 export type ExerciseLog = {
   exerciseId: string
   warmupDone: boolean
+  warmupSkipped?: boolean
   sets: SetLog[]
   // Übung bewusst ausgelassen (Gerät besetzt) oder wegen des Knies beendet
   skipped?: 'skip' | 'knee'

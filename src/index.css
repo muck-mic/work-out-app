@@ -303,3 +303,23 @@ button.set-row.done:active { background: var(--surface-3); }
 .stepper-row input::placeholder { color: #8b919c; font-weight: 600; font-size: 17px; }
 .stepper-row input:placeholder-shown:not(:focus) { border: 1.5px solid var(--accent); }
 .head-check { display: flex; justify-content: center; }
+
+/* Satzliste: jede Zeile sagt selbst, was sie zeigt („80 kg · 10 Wdh.“), keine Kopfzeile nötig */
+.set-row { grid-template-columns: 68px minmax(0, 1fr) 48px; }
+.set-row.warmup.now { border: 1.5px solid var(--accent); background: var(--surface-3); color: var(--text); }
+.set-values { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; }
+.set-last { font-size: 13px; color: var(--muted); }
+.set-row.open { color: var(--text-2); }
+.exercise-title { font-size: 30px; }
+/* Beide Stepper auf einer Linie: Beschriftung links, Bedienung rechts */
+.steppers { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; }
+.steppers > .stepper { display: contents; }
+.steppers > .field-note { grid-column: 1 / -1; }
+.stepper-row { flex: none; width: 196px; }
+/* „übernehmen“ ist Nebensache neben dem großen Knopf */
+.btn.small-btn { background: transparent; border: 1.5px solid var(--accent); color: var(--accent); }
+.field-note.muted { color: var(--muted); }
+.set-row { grid-template-columns: 92px minmax(0, 1fr) 48px; }
+.set-current.later { border-color: var(--line); }
+.quiet-actions { flex-wrap: wrap; column-gap: 4px; row-gap: 0; }
+.quiet-actions .btn.text { white-space: nowrap; padding: 0 10px; }
