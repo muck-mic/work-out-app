@@ -159,18 +159,17 @@ h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.
 
 /* Sätze */
 .sets { display: flex; flex-direction: column; gap: 6px; }
-.sets-head, .set-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 10px; align-items: center; padding: 0 12px; }
-.sets-head { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.set-row { display: grid; gap: 10px; align-items: center; padding: 0 12px; }
 .set-row { min-height: 52px; border-radius: 12px; font-size: 17px; }
 .set-row.done { background: var(--surface-2); }
-.set-row.open { border: 1px dashed var(--control); color: var(--muted); }
+.set-row.open { border: 1px dashed #626875; color: var(--muted); }
 .set-row.warmup { color: var(--muted); font-size: 16px; }
 .set-row > .check { justify-self: center; }
 .check {
   width: 44px; height: 44px; border-radius: 50%; border: 0; background: none; padding: 7px;
   display: flex; align-items: center; justify-content: center; position: relative;
 }
-.check::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; border: 1.5px solid var(--line); }
+.check::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; border: 1.5px solid #6b7280; }
 .check.on::before { background: var(--accent); border-color: var(--accent); }
 .check.on.subtle::before { background: var(--control); border-color: var(--control); }
 .check svg { position: relative; color: var(--on-accent); }
@@ -302,10 +301,9 @@ button.set-row.done:active { background: var(--surface-3); }
 .btn.primary.blocked { background: var(--control); color: var(--text-2); }
 .stepper-row input::placeholder { color: #8b919c; font-weight: 600; font-size: 17px; }
 .stepper-row input:placeholder-shown:not(:focus) { border: 1.5px solid var(--accent); }
-.head-check { display: flex; justify-content: center; }
 
 /* Satzliste: jede Zeile sagt selbst, was sie zeigt („80 kg · 10 Wdh.“), keine Kopfzeile nötig */
-.set-row { grid-template-columns: 68px minmax(0, 1fr) 48px; }
+.set-row { grid-template-columns: 92px minmax(0, 1fr) 48px; }
 .set-row.warmup.now { border: 1.5px solid var(--accent); background: var(--surface-3); color: var(--text); }
 .set-values { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; }
 .set-last { font-size: 13px; color: var(--muted); }
@@ -319,7 +317,13 @@ button.set-row.done:active { background: var(--surface-3); }
 /* „übernehmen“ ist Nebensache neben dem großen Knopf */
 .btn.small-btn { background: transparent; border: 1.5px solid var(--accent); color: var(--accent); }
 .field-note.muted { color: var(--muted); }
-.set-row { grid-template-columns: 92px minmax(0, 1fr) 48px; }
 .set-current.later { border-color: var(--line); }
 .quiet-actions { flex-wrap: wrap; column-gap: 4px; row-gap: 0; }
 .quiet-actions .btn.text { white-space: nowrap; padding: 0 10px; }
+
+/* Abgehakt: kurzer Aufleuchten-Effekt statt stiller Farbänderung */
+.set-row.just-done { animation: just-done 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+.set-row.just-done .check::before { animation: check-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes just-done { from { background: rgba(245, 165, 36, 0.28); } to { background: var(--surface-2); } }
+@keyframes check-pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .set-row.just-done, .set-row.just-done .check::before { animation: none; } }

@@ -47,6 +47,13 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
   // Erledigter Satz, der gerade korrigiert wird
   const [editing, setEditing] = useState<number | null>(null)
   const [kneePanel, setKneePanel] = useState(false)
+  // Kurze Bestätigung, wenn der Aufwärmsatz gerade abgehakt wurde
+  const [warmupFlash, setWarmupFlash] = useState(false)
+  useEffect(() => {
+    if (!warmupFlash) return
+    const t = setTimeout(() => setWarmupFlash(false), 700)
+    return () => clearTimeout(t)
+  }, [warmupFlash])
   const kneeHint = ex.hints.find((h) => h.label === 'Knie-Hinweis')?.text
   // „Beinbeuger (Maschine)“: Klammerzusatz in die Zeile darunter, damit der Titel nicht umbricht
   const [, title, extra] = ex.name.match(/^(.*?)\s*\((.+)\)$/) ?? [null, ex.name, null]
@@ -198,9 +205,15 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
 
       <div className="sets">
         {showWarmup && (
-          <div className={`set-row warmup${log.warmupDone ? ' done' : ' now'}`}>
-            <span className="small">Aufwärmen</span>
-            <span>{setText(warmup, ex.reps)}</span>
+          <div
+            className={`set-row warmup${log.warmupDone ? ' done' : ' now'}${warmupFlash ? ' just-done' : ''}`}
+            role="group"
+            aria-label={`Aufwärmsatz: ${setText(warmup, ex.reps)}, ${log.warmupDone ? 'erledigt' : 'als Nächstes'}`}
+          >
+            <span className="small" aria-hidden="true">
+              Aufwärmen
+            </span>
+            <span aria-hidden="true">{setText(warmup, ex.reps)}</span>
             {log.warmupDone ? (
               <CheckButton done label="Aufwärmsatz" onClick={() => update((l) => ({ ...l, warmupDone: false }))} subtle />
             ) : (
@@ -212,7 +225,12 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
         {log.sets.map((s, i) => {
           if (i === current && cur && !log.skipped)
             return (
-              <div key={i} className={`set-current${warmupPending ? ' later' : ''}`}>
+              <div
+                key={i}
+                className={`set-current${warmupPending ? ' later' : ''}`}
+                role="group"
+                aria-label={`Satz ${i + 1}, ${warmupPending ? 'nach dem Aufwärmen' : 'aktuell'}`}
+              >
                 <div className="set-current-head">
                   <span className="strong">Satz {i + 1}</span>
                   <span className="muted small">{warmupPending ? 'danach' : 'aktuell'}</span>
@@ -278,9 +296,16 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
             )
           // Spätere Sätze sind nur Vorschau: abgehakt wird immer über den großen Knopf
           return (
-            <div key={i} className="set-row open">
-              <span className="strong">Satz {i + 1}</span>
-              <span className="set-values">
+            <div
+              key={i}
+              className="set-row open"
+              role="group"
+              aria-label={`Satz ${i + 1}, offen: ${setText(s.kg, s.reps)}${last?.sets[i] ? `, letztes Mal ${setText(last.sets[i].kg, last.sets[i].reps)}` : ''}`}
+            >
+              <span className="strong" aria-hidden="true">
+                Satz {i + 1}
+              </span>
+              <span className="set-values" aria-hidden="true">
                 {setText(s.kg, s.reps)}
                 {last?.sets[i] && <span className="set-last">zuletzt {setText(last.sets[i].kg, last.sets[i].reps)}</span>}
               </span>
@@ -318,7 +343,14 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
           </button>
         </div>
       ) : warmupPending ? (
-        <button type="button" className="btn primary big" onClick={() => update((l) => ({ ...l, warmupDone: true }))}>
+        <button
+          type="button"
+          className="btn primary big"
+          onClick={() => {
+            setWarmupFlash(true)
+            update((l) => ({ ...l, warmupDone: true }))
+          }}
+        >
           Aufwärmsatz erledigt
         </button>
       ) : cur ? (
