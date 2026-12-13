@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { exerciseById } from '../data/exercises'
 import { BackIcon, WindIcon } from '../components/icons'
-import { beep } from '../lib/device'
 import { formatWeight, type Session } from '../lib/session'
 
 type Props = {
@@ -18,21 +17,14 @@ const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStar
 
 export function RestScreen({ session, idx, until, total, onAdjust, onDone, onBack }: Props) {
   const [now, setNow] = useState(() => Date.now())
-  const beeped = useRef(false)
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(t)
   }, [])
 
+  // Der Ton am Ende kommt aus App.tsx, damit er auch auf anderen Bildschirmen klingt
   const remaining = Math.max(0, Math.ceil((until - now) / 1000))
-  useEffect(() => {
-    if (remaining === 0 && !beeped.current) {
-      beeped.current = true
-      beep()
-    }
-    if (remaining > 0) beeped.current = false
-  }, [remaining])
 
   const log = session.exercises[idx]
   const ex = exerciseById(log.exerciseId)

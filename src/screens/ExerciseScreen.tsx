@@ -1,55 +1,93 @@
-import { useState } from 'react'
-import { WORKOUTS, exerciseById } from '../data/exercises'
+import { useEffect, useState } from 'react'
+import { WORKOUTS, exerciseById, type Exercise } from '../data/exercises'
 import { Figure } from '../components/Figure'
-import { BackIcon, CheckIcon, ChevronIcon, TrendIcon } from '../components/icons'
+import { BackIcon, CheckIcon, ChevronIcon, ClockIcon, TrendIcon } from '../components/icons'
 import {
+  REPS_LIMITS,
   formatKg,
   formatShortDay,
+  kgLimits,
   lastPerformance,
   progressionFor,
   warmupKg,
   weightStep,
   type ExerciseLog,
   type Session,
+  type SetLog,
 } from '../lib/session'
 
 type Props = {
   session: Session
   idx: number
   history: Session[]
+  rest: { until: number; total: number } | null
+  onOpenRest: () => void
   onChange: (s: Session) => void
   onBack: () => void
   onGuide: () => void
   onSetDone: (updated: Session) => void
 }
 
-export function ExerciseScreen({ session, idx, history, onChange, onBack, onGuide, onSetDone }: Props) {
+const inRange = (v: number, { min, max }: { min: number; max: number }) => v >= min && v <= max
+
+export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChange, onBack, onGuide, onSetDone }: Props) {
   const log = session.exercises[idx]
   const ex = exerciseById(log.exerciseId)
   const current = log.sets.findIndex((s) => !s.done)
   const last = lastPerformance(history, ex.id)
   const nextEx = session.exercises[idx + 1] ? exerciseById(session.exercises[idx + 1].exerciseId) : null
-  const step = weightStep(ex)
+  const kgRange = kgLimits(ex)
   const warmup = ex.weightMode === 'bodyweight' ? null : warmupKg(ex, log.sets[0].kg)
+  // Erledigter Satz, der gerade korrigiert wird
+  const [editing, setEditing] = useState<number | null>(null)
+
+  // Auf dem iPhone hat die Zahlentastatur keine Eingabetaste: Tippen daneben schließt sie
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      const el = document.activeElement
+      if (el instanceof HTMLInputElement && !(e.target instanceof HTMLInputElement)) el.blur()
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [])
 
   const apply = (fn: (l: ExerciseLog) => ExerciseLog): Session => ({
     ...session,
     exercises: session.exercises.map((l, i) => (i === idx ? fn(l) : l)),
   })
   const update = (fn: (l: ExerciseLog) => ExerciseLog) => onChange(apply(fn))
+  const patchSet = (i: number, patch: Partial<SetLog>) =>
+    update((l) => ({ ...l, sets: l.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) }))
 
   // Gewicht gilt für diesen und alle folgenden offenen Sätze
   const setKg = (kg: number | null) =>
     update((l) => ({ ...l, sets: l.sets.map((s, i) => (i >= current && !s.done ? { ...s, kg } : s)) }))
-  const setReps = (reps: number) =>
-    update((l) => ({ ...l, sets: l.sets.map((s, i) => (i === current ? { ...s, reps } : s)) }))
-  const toggleDone = (i: number) =>
-    update((l) => ({ ...l, sets: l.sets.map((s, j) => (j === i ? { ...s, done: !s.done } : s)) }))
 
   const cur = current >= 0 ? log.sets[current] : null
   const prog = current === 0 ? progressionFor(history, ex) : null
   const kgUnit = ex.weightMode === 'dumbbell' ? ' kg je Hand' : ' kg'
   const isLastOpenSet = session.exercises.reduce((n, l) => n + l.sets.filter((x) => !x.done).length, 0) === 1
+
+  const kgOk = cur !== null && cur.kg !== null && inRange(cur.kg, kgRange)
+  const repsOk = cur !== null && inRange(cur.reps, REPS_LIMITS)
+  const ctaLabel = !cur
+    ? ''
+    : cur.kg === null
+      ? 'Erst Gewicht eintragen'
+      : !kgOk
+        ? 'Gewicht prüfen'
+        : !repsOk
+          ? 'Wiederholungen prüfen'
+          : `Satz ${current + 1} erledigt · ${isLastOpenSet ? 'Training abschließen' : 'Pause starten'}`
+
+  // Vergleich mit dem gleichen Satz vom letzten Mal, um Tippfehler zu bemerken
+  const lastKg = last ? (last.sets[current]?.kg ?? last.sets[0].kg) : null
+  const bigJump = cur?.kg != null && kgOk && lastKg != null && lastKg > 0 && Math.abs(cur.kg - lastKg) / lastKg > 0.3
+
+  const finishSet = () => {
+    setEditing(null)
+    onSetDone(apply((l) => ({ ...l, sets: l.sets.map((x, j) => (j === current ? { ...x, done: true } : x)) })))
+  }
 
   return (
     <>
@@ -133,57 +171,86 @@ export function ExerciseScreen({ session, idx, history, onChange, onBack, onGuid
           </div>
         )}
 
-        {log.sets.map((s, i) =>
-          i === current && cur ? (
-            <div key={i} className="set-current">
-              <div className="set-current-head">
-                <span className="strong">Satz {i + 1}</span>
-                <span className="muted small">aktuell</span>
+        {log.sets.map((s, i) => {
+          if (i === current && cur)
+            return (
+              <div key={i} className="set-current">
+                <div className="set-current-head">
+                  <span className="strong">Satz {i + 1}</span>
+                  <span className="muted small">aktuell</span>
+                </div>
+                <SetSteppers idBase="cur" ex={ex} set={cur} onKg={setKg} onReps={(reps) => patchSet(i, { reps })} />
+                {bigJump && (
+                  <p className="field-note" role="status">
+                    Deutlich {cur.kg! > lastKg! ? 'mehr' : 'weniger'} als letztes Mal ({formatKg(lastKg)} kg). Vertippt?
+                  </p>
+                )}
               </div>
-              <div className="steppers">
-                <Stepper
-                  id="kg"
-                  label={ex.weightMode === 'dumbbell' ? 'Gewicht je Hand (kg)' : ex.weightMode === 'bodyweight' ? 'Zusatzgewicht (kg)' : 'Gewicht (kg)'}
-                  value={cur.kg}
-                  decimal
-                  onChange={setKg}
-                  minus={() => setKg(Math.max(0, (cur.kg ?? 0) - step))}
-                  plus={() => setKg((cur.kg ?? 0) + step)}
-                  minusLabel={`${formatKg(step)} kg weniger`}
-                  plusLabel={`${formatKg(step)} kg mehr`}
-                />
-                <Stepper
-                  id="wdh"
-                  label="Wiederholungen"
-                  value={cur.reps}
-                  onChange={(v) => setReps(v ?? 0)}
-                  minus={() => setReps(Math.max(0, cur.reps - 1))}
-                  plus={() => setReps(cur.reps + 1)}
-                  minusLabel="eine Wiederholung weniger"
-                  plusLabel="eine Wiederholung mehr"
-                />
+            )
+          if (s.done && editing === i)
+            return (
+              <div key={i} className="set-current editing">
+                <div className="set-current-head">
+                  <span className="strong">Satz {i + 1} korrigieren</span>
+                  <span className="muted small">erledigt</span>
+                </div>
+                <SetSteppers idBase={`set${i}`} ex={ex} set={s} onKg={(kg) => patchSet(i, { kg })} onReps={(reps) => patchSet(i, { reps })} />
+                <div className="two-col">
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    onClick={() => {
+                      patchSet(i, { done: false })
+                      setEditing(null)
+                    }}
+                  >
+                    Wieder offen
+                  </button>
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    disabled={s.kg === null || !inRange(s.kg, kgRange) || !inRange(s.reps, REPS_LIMITS)}
+                    onClick={() => setEditing(null)}
+                  >
+                    Fertig
+                  </button>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div key={i} className={`set-row${s.done ? ' done' : ' open'}`}>
+            )
+          if (s.done)
+            return (
+              <button
+                key={i}
+                type="button"
+                className="set-row done"
+                aria-label={`Satz ${i + 1}: ${formatKg(s.kg)} kg, ${s.reps} Wiederholungen, erledigt. Korrigieren`}
+                onClick={() => setEditing(i)}
+              >
+                <span className="strong">{i + 1}</span>
+                <span>{formatKg(s.kg)}</span>
+                <span>{s.reps}</span>
+                <span className="check on" aria-hidden="true">
+                  <CheckIcon />
+                </span>
+              </button>
+            )
+          // Spätere Sätze sind nur Vorschau: abgehakt wird immer über den großen Knopf
+          return (
+            <div key={i} className="set-row open">
               <span className="strong">{i + 1}</span>
               <span>{formatKg(s.kg)}</span>
               <span>{s.reps}</span>
-              <CheckButton done={s.done} label={`Satz ${i + 1}`} onClick={() => toggleDone(i)} />
+              <span />
             </div>
-          ),
-        )}
+          )
+        })}
       </div>
 
       <div className="spacer" />
+      {rest && <RestPill until={rest.until} onOpen={onOpenRest} />}
       {cur ? (
-        <button
-          type="button"
-          className="btn primary big"
-          disabled={cur.kg === null}
-          onClick={() => onSetDone(apply((l) => ({ ...l, sets: l.sets.map((x, j) => (j === current ? { ...x, done: true } : x)) })))}
-        >
-          {cur.kg === null ? 'Erst Gewicht eintragen' : `Satz ${current + 1} erledigt · ${isLastOpenSet ? 'Training abschließen' : 'Pause starten'}`}
+        <button type="button" className="btn primary big" disabled={!kgOk || !repsOk} onClick={finishSet}>
+          {ctaLabel}
         </button>
       ) : (
         <button type="button" className="btn primary big" onClick={onBack}>
@@ -192,6 +259,78 @@ export function ExerciseScreen({ session, idx, history, onChange, onBack, onGuid
       )}
       {nextEx && <p className="muted small center">Danach: {nextEx.name}</p>}
     </>
+  )
+}
+
+function SetSteppers({
+  idBase,
+  ex,
+  set,
+  onKg,
+  onReps,
+}: {
+  idBase: string
+  ex: Exercise; set: SetLog; onKg: (kg: number | null) => void; onReps: (r: number) => void }) {
+  const step = weightStep(ex)
+  const kgRange = kgLimits(ex)
+  const kgBad = set.kg !== null && !inRange(set.kg, kgRange)
+  const repsBad = !inRange(set.reps, REPS_LIMITS)
+  const clampKg = (v: number) => Math.min(kgRange.max, Math.max(kgRange.min, v))
+  const clampReps = (v: number) => Math.min(REPS_LIMITS.max, Math.max(REPS_LIMITS.min, v))
+  return (
+    <div className="steppers">
+      <Stepper
+        id={`${idBase}-kg`}
+        label={ex.weightMode === 'dumbbell' ? 'Gewicht je Hand (kg)' : ex.weightMode === 'bodyweight' ? 'Zusatzgewicht (kg)' : 'Gewicht (kg)'}
+        value={set.kg}
+        decimal
+        invalid={kgBad}
+        onChange={onKg}
+        minus={() => onKg(clampKg((set.kg ?? 0) - step))}
+        plus={() => onKg(clampKg((set.kg ?? 0) + step))}
+        minusLabel={`${formatKg(step)} kg weniger`}
+        plusLabel={`${formatKg(step)} kg mehr`}
+      />
+      {kgBad && (
+        <p className="field-note" role="alert">
+          Gewicht zwischen {formatKg(kgRange.min)} und {formatKg(kgRange.max)} kg eintragen.
+        </p>
+      )}
+      <Stepper
+        id={`${idBase}-wdh`}
+        label="Wiederholungen"
+        value={set.reps}
+        invalid={repsBad}
+        onChange={(v) => v !== null && onReps(v)}
+        minus={() => onReps(clampReps(set.reps - 1))}
+        plus={() => onReps(clampReps(set.reps + 1))}
+        minusLabel="eine Wiederholung weniger"
+        plusLabel="eine Wiederholung mehr"
+      />
+      {repsBad && (
+        <p className="field-note" role="alert">
+          {REPS_LIMITS.min} bis {REPS_LIMITS.max} Wiederholungen eintragen.
+        </p>
+      )}
+    </div>
+  )
+}
+
+function RestPill({ until, onOpen }: { until: number; onOpen: () => void }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(t)
+  }, [])
+  const remaining = Math.max(0, Math.ceil((until - now) / 1000))
+  const time = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
+  return (
+    <button type="button" className={`rest-pill${remaining === 0 ? ' over' : ''}`} onClick={onOpen}>
+      <ClockIcon size={18} />
+      <span>{remaining === 0 ? 'Pause vorbei' : 'Pause läuft'}</span>
+      {remaining > 0 && <span className="rest-pill-time">{time}</span>}
+      <ChevronIcon />
+    </button>
   )
 }
 
@@ -214,6 +353,7 @@ type StepperProps = {
   label: string
   value: number | null
   decimal?: boolean
+  invalid?: boolean
   onChange: (v: number | null) => void
   minus: () => void
   plus: () => void
@@ -221,7 +361,7 @@ type StepperProps = {
   plusLabel: string
 }
 
-function Stepper({ id, label, value, decimal, onChange, minus, plus, minusLabel, plusLabel }: StepperProps) {
+function Stepper({ id, label, value, decimal, invalid, onChange, minus, plus, minusLabel, plusLabel }: StepperProps) {
   return (
     <div className="stepper">
       <label htmlFor={id}>{label}</label>
@@ -229,8 +369,7 @@ function Stepper({ id, label, value, decimal, onChange, minus, plus, minusLabel,
         <button type="button" aria-label={minusLabel} onClick={minus}>
           −
         </button>
-        {/* key: Eingabe neu aufsetzen, wenn sich der Wert über die Tasten ändert */}
-        <NumberInput key={String(value)} id={id} value={value} decimal={decimal} onCommit={onChange} />
+        <NumberInput id={id} value={value} decimal={decimal} invalid={invalid} onCommit={onChange} />
         <button type="button" aria-label={plusLabel} onClick={plus}>
           +
         </button>
@@ -239,23 +378,51 @@ function Stepper({ id, label, value, decimal, onChange, minus, plus, minusLabel,
   )
 }
 
-function NumberInput({ id, value, decimal, onCommit }: { id: string; value: number | null; decimal?: boolean; onCommit: (v: number | null) => void }) {
-  const [draft, setDraft] = useState(value === null ? '' : formatKg(value))
-  const commit = () => {
-    const v = parseFloat(draft.replace(',', '.'))
-    if (draft.trim() === '') onCommit(null)
-    else if (Number.isFinite(v) && v >= 0) onCommit(decimal ? Math.round(v * 100) / 100 : Math.round(v))
-    else setDraft(value === null ? '' : formatKg(value))
+const parseNum = (text: string) => parseFloat(text.replace(',', '.'))
+
+// Jede gültige Eingabe zählt sofort, damit der große Knopf beim Tippen schon stimmt.
+function NumberInput({
+  id,
+  value,
+  decimal,
+  invalid,
+  onCommit,
+}: {
+  id: string
+  value: number | null
+  decimal?: boolean
+  invalid?: boolean
+  onCommit: (v: number | null) => void
+}) {
+  const shown = value === null ? '' : formatKg(value)
+  const [draft, setDraft] = useState(shown)
+  const [prev, setPrev] = useState(value)
+  // Wert von außen geändert (Plus/Minus, „übernehmen“): Feld nachziehen
+  if (value !== prev) {
+    setPrev(value)
+    const typed = draft.trim() === '' ? null : parseNum(draft)
+    if (typed !== value) setDraft(shown)
   }
+
+  const change = (text: string) => {
+    setDraft(text)
+    if (text.trim() === '') return onCommit(null)
+    const v = parseNum(text)
+    if (Number.isFinite(v) && v >= 0) onCommit(decimal ? Math.round(v * 100) / 100 : Math.round(v))
+  }
+
   return (
     <input
       id={id}
       type="text"
       inputMode={decimal ? 'decimal' : 'numeric'}
+      enterKeyHint="done"
       placeholder="–"
+      aria-invalid={invalid || undefined}
       value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
+      onChange={(e) => change(e.target.value)}
+      // Unlesbares („abc“) beim Verlassen auf den letzten gültigen Wert zurücksetzen
+      onBlur={() => setDraft(shown)}
       onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
       onFocus={(e) => e.target.select()}
     />

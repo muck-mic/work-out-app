@@ -260,3 +260,19 @@ textarea { width: 100%; border-radius: 12px; border: 1px solid var(--line); back
   display: flex; flex-direction: column; align-items: center; gap: 4px;
 }
 .tabbar button[aria-current='page'] { color: var(--accent); }
+
+/* Satz erfassen: Korrektur, Prüfung, laufende Pause */
+button.set-row { width: 100%; border: 0; color: inherit; font: inherit; font-size: 17px; text-align: left; }
+button.set-row.done:active { background: var(--surface-3); }
+.set-current.editing { border-color: var(--line); }
+.stepper-row input[aria-invalid] { border: 1.5px solid var(--danger); }
+.field-note { font-size: 14px; line-height: 1.4; color: var(--text-2); }
+.field-note[role='alert'] { color: var(--danger); }
+.rest-pill {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px;
+  border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 16px; font-weight: 600;
+}
+.rest-pill > svg:first-child { color: var(--accent); flex-shrink: 0; }
+.rest-pill > svg:last-child { margin-left: auto; color: var(--muted); flex-shrink: 0; }
+.rest-pill-time { font-variant-numeric: tabular-nums; color: var(--accent); }
+.rest-pill.over { border-color: var(--accent); }

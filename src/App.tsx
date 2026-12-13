@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { exerciseById, type WorkoutId } from './data/exercises'
 import { ArchiveIcon, BarbellIcon, ChartIcon, ListIcon } from './components/icons'
 import { deleteSession, loadSessions, requestPersistentStorage, saveSession } from './lib/db'
-import { keepScreenOn, unlockAudio } from './lib/device'
+import { beep, keepScreenOn, unlockAudio } from './lib/device'
 import {
   createSession,
   currentExerciseIndex,
@@ -44,10 +44,22 @@ export default function App() {
   const [history, setHistory] = useState<Session[]>([])
   const [active, setActiveState] = useState<Session | null>(loadActive)
   const [view, setView] = useState<View>({ name: 'home' })
-  const [rest, setRest] = useState<{ until: number; total: number } | null>(() => {
+  // idx: Übung, deren Satz die Pause ausgelöst hat
+  const [rest, setRest] = useState<{ until: number; total: number; idx: number } | null>(() => {
     const until = loadRestUntil()
-    return until ? { until, total: REST_SECONDS } : null
+    const s = loadActive()
+    return until && s ? { until, total: REST_SECONDS, idx: Math.max(0, lastTouchedIndex(s)) } : null
   })
+
+  // Ton am Ende der Pause, egal auf welchem Bildschirm man gerade ist
+  const restUntil = rest?.until
+  useEffect(() => {
+    if (!restUntil) return
+    const wait = restUntil - Date.now()
+    if (wait <= 0) return
+    const t = setTimeout(beep, wait)
+    return () => clearTimeout(t)
+  }, [restUntil])
 
   useEffect(() => {
     requestPersistentStorage()
@@ -68,9 +80,9 @@ export default function App() {
     storeActive(s)
   }
 
-  const startRest = (seconds: number) => {
+  const startRest = (seconds: number, idx: number) => {
     const until = Date.now() + seconds * 1000
-    setRest({ until, total: seconds })
+    setRest({ until, total: seconds, idx })
     storeRestUntil(until)
   }
   const clearRest = () => {
@@ -154,6 +166,8 @@ export default function App() {
         session={active}
         idx={idx}
         history={history}
+        rest={rest}
+        onOpenRest={() => rest && setView({ name: 'rest', idx: rest.idx })}
         onChange={setActive}
         onBack={() => setView({ name: 'workout' })}
         onGuide={() => guide(active.exercises[idx].exerciseId, view, exerciseById(active.exercises[idx].exerciseId).name)}
@@ -164,7 +178,7 @@ export default function App() {
             clearRest()
             setView({ name: 'finish' })
           } else {
-            startRest(REST_SECONDS)
+            startRest(REST_SECONDS, idx)
             setView({ name: 'rest', idx })
           }
         }}
@@ -179,7 +193,7 @@ export default function App() {
         total={rest.total}
         onAdjust={(d) => {
           const until = Math.max(Date.now(), rest.until + d * 1000)
-          const r = { until, total: Math.max(rest.total + d, 15) }
+          const r = { ...rest, until, total: Math.max(rest.total + d, 15) }
           setRest(r)
           storeRestUntil(until)
         }}
@@ -187,10 +201,8 @@ export default function App() {
           clearRest()
           goToCurrent(active)
         }}
-        onBack={() => {
-          clearRest()
-          setView({ name: 'exercise', idx: view.idx })
-        }}
+        // Die Pause läuft weiter; die Übung zeigt sie als Leiste an
+        onBack={() => setView({ name: 'exercise', idx: view.idx })}
       />
     )
   } else if (active && view.name === 'finish') {
@@ -229,7 +241,7 @@ export default function App() {
         onOpenData={() => setView({ name: 'data' })}
         onResume={() => {
           unlockAudio()
-          if (rest && active) setView({ name: 'rest', idx: Math.max(0, lastTouchedIndex(active)) })
+          if (rest && active) setView({ name: 'rest', idx: rest.idx })
           else setView({ name: 'workout' })
         }}
       />

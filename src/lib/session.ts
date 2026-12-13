@@ -89,6 +89,11 @@ export const currentExerciseIndex = (s: Session) => s.exercises.findIndex((e) =>
 
 export const weightStep = (ex: Exercise) => (ex.weightMode === 'dumbbell' ? 1 : 2.5)
 
+// Erlaubte Werte, damit Tippfehler (0 Wdh., 800 kg) nicht im Verlauf landen
+export const kgLimits = (ex: Exercise) =>
+  ex.weightMode === 'dumbbell' ? { min: 1, max: 60 } : ex.weightMode === 'bodyweight' ? { min: 0, max: 100 } : { min: 2.5, max: 400 }
+export const REPS_LIMITS = { min: 1, max: 50 }
+
 export function formatKg(kg: number | null) {
   if (kg === null) return '–'
   return kg.toLocaleString('de-DE', { maximumFractionDigits: 2 })
