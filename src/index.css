@@ -276,3 +276,17 @@ button.set-row.done:active { background: var(--surface-3); }
 .rest-pill > svg:last-child { margin-left: auto; color: var(--muted); flex-shrink: 0; }
 .rest-pill-time { font-variant-numeric: tabular-nums; color: var(--accent); }
 .rest-pill.over { border-color: var(--accent); }
+.stepper-row button.repeat { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* Pausenende: von Weitem sichtbar, auch ohne Ton (iPhone kann aus Web-Apps nicht vibrieren) */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rest.over::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(120% 80% at 50% 35%, rgba(245, 165, 36, 0.34), rgba(245, 165, 36, 0.1) 70%);
+  animation: rest-over 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate;
+}
+.rest.over .rest-label { color: var(--accent); font-size: 22px; }
+.rest.over .ring-time { color: var(--accent); }
+@keyframes rest-over { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rest.over::before { animation: none; } }
+.rest-pill.over { background: rgba(245, 165, 36, 0.16); border-color: var(--accent); }

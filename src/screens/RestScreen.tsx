@@ -42,7 +42,11 @@ export function RestScreen({ session, idx, until, total, onAdjust, onDone, onBac
   const fraction = total > 0 ? Math.min(1, remaining / total) : 0
 
   return (
-    <div className="rest">
+    <div className={`rest${remaining === 0 ? ' over' : ''}`}>
+      {/* Für VoiceOver: nur die wichtigen Momente ansagen, nicht jede Sekunde */}
+      <p className="sr-only" aria-live="assertive">
+        {remaining === 0 ? 'Pause vorbei. Weiter geht’s.' : remaining <= 10 ? 'Noch 10 Sekunden Pause.' : ''}
+      </p>
       <div className="topbar">
         <button type="button" className="back" onClick={onBack}>
           <BackIcon />
@@ -65,6 +69,8 @@ export function RestScreen({ session, idx, until, total, onAdjust, onDone, onBac
             stroke="var(--accent)"
             strokeWidth="14"
             strokeLinecap="round"
+            // runde Enden ließen bei 0:00 einen Punkt stehen
+            strokeOpacity={fraction > 0 ? 1 : 0}
             strokeDasharray={circ}
             strokeDashoffset={circ * (1 - fraction)}
             transform="rotate(-90 130 130)"
@@ -72,7 +78,7 @@ export function RestScreen({ session, idx, until, total, onAdjust, onDone, onBac
           />
         </svg>
         <div className="ring-text">
-          <span className="ring-time" aria-live="off">{fmt(remaining)}</span>
+          <span className="ring-time">{fmt(remaining)}</span>
           <span className="muted small">von {fmt(total)}</span>
         </div>
       </div>

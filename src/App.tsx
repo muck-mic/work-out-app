@@ -43,13 +43,16 @@ type View =
 export default function App() {
   const [history, setHistory] = useState<Session[]>([])
   const [active, setActiveState] = useState<Session | null>(loadActive)
-  const [view, setView] = useState<View>({ name: 'home' })
   // idx: Übung, deren Satz die Pause ausgelöst hat
   const [rest, setRest] = useState<{ until: number; total: number; idx: number } | null>(() => {
     const until = loadRestUntil()
     const s = loadActive()
-    return until && s ? { until, total: REST_SECONDS, idx: Math.max(0, lastTouchedIndex(s)) } : null
+    // Eine Pause, die schon länger vorbei ist, nicht wieder aufmachen
+    const stale = until !== null && until < Date.now() - 5 * 60_000
+    return until && s && !stale ? { until, total: REST_SECONDS, idx: Math.max(0, lastTouchedIndex(s)) } : null
   })
+  // Hat iOS die App zwischen zwei Sätzen beendet, geht es direkt dort weiter
+  const [view, setView] = useState<View>(() => (active ? resumeView(active, rest) : { name: 'home' }))
 
   // Ton am Ende der Pause, egal auf welchem Bildschirm man gerade ist
   const restUntil = rest?.until
@@ -241,8 +244,7 @@ export default function App() {
         onOpenData={() => setView({ name: 'data' })}
         onResume={() => {
           unlockAudio()
-          if (rest && active) setView({ name: 'rest', idx: rest.idx })
-          else setView({ name: 'workout' })
+          if (active) setView(resumeView(active, rest))
         }}
       />
     )
@@ -273,6 +275,13 @@ export default function App() {
       )}
     </div>
   )
+}
+
+// Laufende Pause, sonst die Übung, die gerade dran ist
+function resumeView(s: Session, rest: { idx: number } | null): View {
+  if (rest) return { name: 'rest', idx: rest.idx }
+  const idx = currentExerciseIndex(s)
+  return idx === -1 ? { name: 'finish' } : { name: 'exercise', idx }
 }
 
 // Letzte Übung mit einem erledigten Satz (für die Rückkehr in eine laufende Pause)

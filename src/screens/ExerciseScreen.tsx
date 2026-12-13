@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { WORKOUTS, exerciseById, type Exercise } from '../data/exercises'
 import { Figure } from '../components/Figure'
 import { BackIcon, CheckIcon, ChevronIcon, ClockIcon, TrendIcon } from '../components/icons'
@@ -348,6 +348,54 @@ function CheckButton({ done, label, onClick, subtle }: { done: boolean; label: s
   )
 }
 
+// Gedrückt halten zählt weiter und wird dabei schneller (80 kg in gut 2 s statt 32 Tipps)
+function RepeatButton({ label, onStep, children }: { label: string; onStep: () => void; children: ReactNode }) {
+  const latest = useRef(onStep)
+  useEffect(() => {
+    latest.current = onStep
+  })
+  const timer = useRef<number | undefined>(undefined)
+  const stop = () => window.clearTimeout(timer.current)
+  useEffect(() => stop, [])
+
+  const start = () => {
+    stop()
+    latest.current()
+    let delay = 140
+    const tick = () => {
+      latest.current()
+      delay = Math.max(45, delay * 0.88)
+      timer.current = window.setTimeout(tick, delay)
+    }
+    timer.current = window.setTimeout(tick, 420)
+  }
+
+  return (
+    <button
+      type="button"
+      className="repeat"
+      aria-label={label}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId)
+        } catch {
+          // ohne Capture endet das Zählen spätestens beim Loslassen
+        }
+        start()
+      }}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onLostPointerCapture={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      // Tastatur (Enter/Leertaste) löst nur einen Klick ohne Zeiger aus
+      onClick={(e) => e.detail === 0 && onStep()}
+    >
+      {children}
+    </button>
+  )
+}
+
 type StepperProps = {
   id: string
   label: string
@@ -366,13 +414,13 @@ function Stepper({ id, label, value, decimal, invalid, onChange, minus, plus, mi
     <div className="stepper">
       <label htmlFor={id}>{label}</label>
       <div className="stepper-row">
-        <button type="button" aria-label={minusLabel} onClick={minus}>
+        <RepeatButton label={minusLabel} onStep={minus}>
           −
-        </button>
+        </RepeatButton>
         <NumberInput id={id} value={value} decimal={decimal} invalid={invalid} onCommit={onChange} />
-        <button type="button" aria-label={plusLabel} onClick={plus}>
+        <RepeatButton label={plusLabel} onStep={plus}>
           +
-        </button>
+        </RepeatButton>
       </div>
     </div>
   )
