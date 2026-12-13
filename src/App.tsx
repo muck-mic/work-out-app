@@ -174,6 +174,10 @@ export default function App() {
         onChange={setActive}
         onBack={() => setView({ name: 'workout' })}
         onGuide={() => guide(active.exercises[idx].exerciseId, view, exerciseById(active.exercises[idx].exerciseId).name)}
+        onSkip={(updated) => {
+          setActive(updated)
+          goToCurrent(updated)
+        }}
         onSetDone={(updated) => {
           unlockAudio()
           setActive(updated)

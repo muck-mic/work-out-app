@@ -290,3 +290,16 @@ button.set-row.done:active { background: var(--surface-3); }
 @keyframes rest-over { from { opacity: 0.55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .rest.over::before { animation: none; } }
 .rest-pill.over { background: rgba(245, 165, 36, 0.16); border-color: var(--accent); }
+
+/* Knie und Auslassen */
+.knee-tip { padding: 12px 14px; }
+.knee-panel { gap: 10px; border: 1.5px solid var(--accent); background: var(--surface-3); }
+.knee-panel .text-2 { line-height: 1.45; }
+.quiet-actions { display: flex; justify-content: center; gap: 8px; margin-top: -8px; }
+.quiet-actions .btn.text { padding: 0 12px; }
+.btn.text.knee { color: var(--accent); }
+/* Gesperrt aussehen, aber antippbar: führt zum Feld, das noch fehlt */
+.btn.primary.blocked { background: var(--control); color: var(--text-2); }
+.stepper-row input::placeholder { color: #8b919c; font-weight: 600; font-size: 17px; }
+.stepper-row input:placeholder-shown:not(:focus) { border: 1.5px solid var(--accent); }
+.head-check { display: flex; justify-content: center; }

@@ -18,7 +18,8 @@ const KNEE: { id: Knee; label: string }[] = [
 
 export function FinishScreen({ session, onSave, onDiscard, onBack }: Props) {
   const [now] = useState(() => Date.now())
-  const [knee, setKnee] = useState<Knee>()
+  // Während des Trainings gemeldet? Dann schon vorausgewählt
+  const [knee, setKnee] = useState<Knee | undefined>(session.knee)
   const [note, setNote] = useState('')
   const sets = doneSetCount(session)
   const exercises = session.exercises.filter((e) => e.sets.some((s) => s.done)).length

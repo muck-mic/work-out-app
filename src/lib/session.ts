@@ -6,6 +6,8 @@ export type ExerciseLog = {
   exerciseId: string
   warmupDone: boolean
   sets: SetLog[]
+  // Übung bewusst ausgelassen (Gerät besetzt) oder wegen des Knies beendet
+  skipped?: 'skip' | 'knee'
 }
 
 export type Knee = 'gut' | 'ziehen' | 'schmerz'
@@ -80,7 +82,12 @@ export function createSession(workout: WorkoutId, history: Session[]): Session {
 
 export const nextWorkout = (history: Session[]): WorkoutId => (history[0]?.workout === 'A' ? 'B' : 'A')
 
-export const isExerciseDone = (log: ExerciseLog) => log.sets.every((s) => s.done)
+export const isExerciseDone = (log: ExerciseLog) => !!log.skipped || log.sets.every((s) => s.done)
+
+const KNEE_ORDER: Knee[] = ['gut', 'ziehen', 'schmerz']
+// Knie-Meldung während des Trainings: nur verschärfen, nie abschwächen
+export const kneeAtLeast = (current: Knee | undefined, k: Knee): Knee =>
+  current && KNEE_ORDER.indexOf(current) > KNEE_ORDER.indexOf(k) ? current : k
 export const doneSetCount = (s: Session) => s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0)
 export const totalSetCount = (s: Session) => s.exercises.reduce((n, e) => n + e.sets.length, 0)
 
@@ -93,6 +100,10 @@ export const weightStep = (ex: Exercise) => (ex.weightMode === 'dumbbell' ? 1 : 
 export const kgLimits = (ex: Exercise) =>
   ex.weightMode === 'dumbbell' ? { min: 1, max: 60 } : ex.weightMode === 'bodyweight' ? { min: 0, max: 100 } : { min: 2.5, max: 400 }
 export const REPS_LIMITS = { min: 1, max: 50 }
+export const kgAtLeast = (ex: Exercise, kg: number) => {
+  const { min, max } = kgLimits(ex)
+  return Math.min(max, Math.max(min, kg))
+}
 
 export function formatKg(kg: number | null) {
   if (kg === null) return '–'

@@ -62,7 +62,11 @@ export function WorkoutScreen({ session, history, onBack, onOpen, onFinish }: Pr
           const isNow = i === current
           const setsDone = log.sets.filter((s) => s.done).length
           const kg = (log.sets.find((s) => !s.done) ?? log.sets[log.sets.length - 1]).kg
-          const meta = isNow && setsDone > 0
+          const meta = log.skipped
+            ? log.skipped === 'knee'
+              ? 'Wegen des Knies beendet'
+              : 'Ausgelassen'
+            : isNow && setsDone > 0
             ? `Jetzt · Satz ${setsDone + 1} von ${log.sets.length} · ${formatWeight(ex.id, kg)}`
             : `${ex.sets} × ${ex.reps} · ${formatWeight(ex.id, kg)}`
           const prog = setsDone === 0 ? progressionFor(history, ex) : null
@@ -70,7 +74,11 @@ export function WorkoutScreen({ session, history, onBack, onOpen, onFinish }: Pr
           return (
             <li key={log.exerciseId}>
               <button type="button" className={`exercise-row${isNow ? ' now' : ''}${done ? ' done' : ''}`} onClick={() => onOpen(i)}>
-                {done ? (
+                {log.skipped ? (
+                  <span className="num done" aria-label="ausgelassen">
+                    –
+                  </span>
+                ) : done ? (
                   <span className="num done" aria-label="erledigt">
                     <CheckIcon />
                   </span>

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { WORKOUTS, exerciseById, type Exercise } from '../data/exercises'
+import { GENERAL_RULES, WORKOUTS, exerciseById, type Exercise } from '../data/exercises'
 import { Figure } from '../components/Figure'
-import { BackIcon, CheckIcon, ChevronIcon, ClockIcon, TrendIcon } from '../components/icons'
+import { BackIcon, CheckIcon, ChevronIcon, ClockIcon, InfoIcon, TrendIcon } from '../components/icons'
 import {
   REPS_LIMITS,
   formatKg,
   formatShortDay,
+  kgAtLeast,
   kgLimits,
+  kneeAtLeast,
   lastPerformance,
   progressionFor,
   warmupKg,
@@ -26,11 +28,14 @@ type Props = {
   onBack: () => void
   onGuide: () => void
   onSetDone: (updated: Session) => void
+  onSkip: (updated: Session) => void
 }
 
 const inRange = (v: number, { min, max }: { min: number; max: number }) => v >= min && v <= max
 
-export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChange, onBack, onGuide, onSetDone }: Props) {
+const KNEE_RULE = GENERAL_RULES.find((r) => r.label === 'Knie-Regel')?.text ?? ''
+
+export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChange, onBack, onGuide, onSetDone, onSkip }: Props) {
   const log = session.exercises[idx]
   const ex = exerciseById(log.exerciseId)
   const current = log.sets.findIndex((s) => !s.done)
@@ -40,6 +45,8 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
   const warmup = ex.weightMode === 'bodyweight' ? null : warmupKg(ex, log.sets[0].kg)
   // Erledigter Satz, der gerade korrigiert wird
   const [editing, setEditing] = useState<number | null>(null)
+  const [kneePanel, setKneePanel] = useState(false)
+  const kneeHint = ex.hints.find((h) => h.label === 'Knie-Hinweis')?.text
 
   // Auf dem iPhone hat die Zahlentastatur keine Eingabetaste: Tippen daneben schließt sie
   useEffect(() => {
@@ -84,6 +91,25 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
   const lastKg = last ? (last.sets[current]?.kg ?? last.sets[0].kg) : null
   const bigJump = cur?.kg != null && kgOk && lastKg != null && lastKg > 0 && Math.abs(cur.kg - lastKg) / lastKg > 0.3
 
+  const step = ex.weightMode === 'bodyweight' ? 0 : weightStep(ex)
+  // „Leichter weiter“: offene Sätze um rund 20 % leichter, auf die Gewichtsstufe gerundet
+  const lighterKg = cur?.kg && step ? kgAtLeast(ex, Math.round((cur.kg * 0.8) / step) * step) : null
+  const goLighter = () => {
+    setKneePanel(false)
+    onChange({
+      ...apply((l) => ({ ...l, sets: l.sets.map((s) => (!s.done ? { ...s, kg: lighterKg } : s)) })),
+      knee: kneeAtLeast(session.knee, 'ziehen'),
+    })
+  }
+  const skip = (why: 'skip' | 'knee') =>
+    onSkip({
+      ...apply((l) => ({ ...l, skipped: why })),
+      ...(why === 'knee' ? { knee: kneeAtLeast(session.knee, 'schmerz') } : {}),
+    })
+
+  // Ungültig: Knopf sieht gesperrt aus, springt beim Tippen aber ins falsche Feld
+  const focusProblem = () => document.getElementById(!kgOk ? 'cur-kg' : 'cur-wdh')?.focus()
+
   const finishSet = () => {
     setEditing(null)
     onSetDone(apply((l) => ({ ...l, sets: l.sets.map((x, j) => (j === current ? { ...x, done: true } : x)) })))
@@ -104,7 +130,7 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
       <header className="stack-6">
         <h1>{ex.name}</h1>
         <p className="text-2">
-          {ex.sets} × {ex.reps} · Pause 60–90 s
+          {ex.sets} × {ex.reps} · 90 s Pause
         </p>
       </header>
 
@@ -112,10 +138,26 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
         <Figure exercise={ex} size={44} />
         <span className="row-text">
           <span className="row-name">Anleitung ansehen</span>
-          <span className="row-meta">3 Schritte · Skizze Start/Ende</span>
+          <span className="row-meta">{ex.sketch.title}</span>
         </span>
         <ChevronIcon />
       </button>
+
+      {kneeHint && (
+        <section className="card tip knee-tip">
+          <InfoIcon />
+          <p>
+            <strong>Knie:</strong> {kneeHint}
+          </p>
+        </section>
+      )}
+
+      {log.skipped && (
+        <p className="note">
+          {log.skipped === 'knee' ? 'Wegen des Knies beendet. ' : 'Ausgelassen. '}
+          {log.sets.some((s) => s.done) ? 'Die erledigten Sätze bleiben gespeichert.' : ''}
+        </p>
+      )}
 
       {last && (
         <p className="muted small">
@@ -159,12 +201,14 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
           <span>Satz</span>
           <span>{ex.weightMode === 'dumbbell' ? 'kg je Hand' : ex.weightMode === 'bodyweight' ? 'Zusatz-kg' : 'kg'}</span>
           <span>Wdh.</span>
-          <span className="center">OK</span>
+          <span className="center head-check">
+            <CheckIcon size={14} />
+          </span>
         </div>
 
         {warmup !== null && (
           <div className={`set-row warmup${log.warmupDone ? ' done' : ''}`}>
-            <span className="small">Aufwärm.</span>
+            <span className="small">Aufwärmen</span>
             <span>{formatKg(warmup)}</span>
             <span>{ex.reps}</span>
             <CheckButton done={log.warmupDone} label="Aufwärmsatz" onClick={() => update((l) => ({ ...l, warmupDone: !l.warmupDone }))} subtle />
@@ -172,7 +216,7 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
         )}
 
         {log.sets.map((s, i) => {
-          if (i === current && cur)
+          if (i === current && cur && !log.skipped)
             return (
               <div key={i} className="set-current">
                 <div className="set-current-head">
@@ -248,8 +292,38 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
 
       <div className="spacer" />
       {rest && <RestPill until={rest.until} onOpen={onOpenRest} />}
-      {cur ? (
-        <button type="button" className="btn primary big" disabled={!kgOk || !repsOk} onClick={finishSet}>
+      {kneePanel && cur && !log.skipped && (
+        <section className="card knee-panel" aria-labelledby="knee-title">
+          <p id="knee-title" className="strong">Knie meldet sich</p>
+          <p className="small text-2">{KNEE_RULE}</p>
+          <div className="stack-8">
+            {lighterKg !== null && lighterKg < (cur.kg ?? 0) && (
+              <button type="button" className="btn secondary" onClick={goLighter}>
+                Leichter weiter mit {formatKg(lighterKg)}{kgUnit}
+              </button>
+            )}
+            <button type="button" className="btn secondary" onClick={() => skip('knee')}>
+              Übung beenden
+            </button>
+          </div>
+        </section>
+      )}
+      {log.skipped ? (
+        <div className="two-col">
+          <button type="button" className="btn secondary" onClick={() => update((l) => ({ ...l, skipped: undefined }))}>
+            Doch machen
+          </button>
+          <button type="button" className="btn primary" onClick={onBack}>
+            Zur Übersicht
+          </button>
+        </div>
+      ) : cur ? (
+        <button
+          type="button"
+          className={`btn primary big${kgOk && repsOk ? '' : ' blocked'}`}
+          aria-disabled={!kgOk || !repsOk}
+          onClick={kgOk && repsOk ? finishSet : focusProblem}
+        >
           {ctaLabel}
         </button>
       ) : (
@@ -258,6 +332,16 @@ export function ExerciseScreen({ session, idx, history, rest, onOpenRest, onChan
         </button>
       )}
       {nextEx && <p className="muted small center">Danach: {nextEx.name}</p>}
+      {cur && !log.skipped && (
+        <div className="quiet-actions">
+          <button type="button" className="btn text" onClick={() => skip('skip')}>
+            Übung auslassen
+          </button>
+          <button type="button" className="btn text knee" aria-expanded={kneePanel} onClick={() => setKneePanel((o) => !o)}>
+            Knie meldet sich
+          </button>
+        </div>
+      )}
     </>
   )
 }
@@ -465,7 +549,7 @@ function NumberInput({
       type="text"
       inputMode={decimal ? 'decimal' : 'numeric'}
       enterKeyHint="done"
-      placeholder="–"
+      placeholder={decimal ? 'kg' : 'Wdh.'}
       aria-invalid={invalid || undefined}
       value={draft}
       onChange={(e) => change(e.target.value)}
